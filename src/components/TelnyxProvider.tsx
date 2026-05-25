@@ -31,6 +31,7 @@ type Ctx = {
     toggleHold: () => void;
     sendDTMF: (digit: string) => void;
     answer: () => void;
+    audioRef: React.RefObject<HTMLAudioElement | null>;
 };
 
 const TelnyxContext = createContext<Ctx | null>(null);
@@ -172,6 +173,8 @@ export function TelnyxProvider({ children }: { children: React.ReactNode }) {
                                                                                            endedAt: Date.now(),
                                                                          });
                                                          }
+                                                         // Reset speaker on call end
+                                                         useTelnyxStore.getState().setSpeakerOn(false);
                                                          currentCall.current = null;
                                                          currentLeadId.current = null;
                                                          localCallRowId.current = null;
@@ -258,6 +261,7 @@ export function TelnyxProvider({ children }: { children: React.ReactNode }) {
                 }
         },
         sendDTMF: (digit) => currentCall.current?.dtmf?.(digit),
+        audioRef,
   };
 
   return (

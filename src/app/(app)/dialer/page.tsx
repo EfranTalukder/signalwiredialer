@@ -6,6 +6,7 @@ import { useTelnyx } from "@/components/TelnyxProvider";
 import Dialpad from "@/components/Dialpad";
 import NumberPicker from "@/components/NumberPicker";
 import TodayStats from "@/components/TodayStats";
+import CallHistorySuggestions from "@/components/CallHistorySuggestions";
 import { useTelnyxStore } from "@/lib/telnyx-store";
 import { fmtPhone, toE164 } from "@/lib/utils";
 
@@ -33,7 +34,7 @@ export default function DialerPage() {
       </p>
 
       {err && (
-        <div className="mt-4 card p-3 text-sm text-danger">
+        <div className="mt-4 card p-3 text-sm text-danger border-danger/30">
           Telnyx registration failed: {err}
         </div>
       )}
@@ -43,14 +44,21 @@ export default function DialerPage() {
       <div className="mt-4 sm:mt-6 max-w-md mx-auto space-y-3">
         <NumberPicker />
 
-        <input
-          type="tel"
-          inputMode="tel"
-          value={dest}
-          onChange={(e) => setDest(e.target.value)}
-          placeholder="Number to call"
-          className="input text-center text-2xl sm:text-xl tracking-wide py-3 sm:py-2"
-        />
+        <div className="relative">
+          <input
+            type="tel"
+            inputMode="tel"
+            value={dest}
+            onChange={(e) => setDest(e.target.value)}
+            placeholder="Number to call"
+            className="input text-center text-2xl sm:text-xl tracking-wide py-3 sm:py-2"
+            autoComplete="off"
+          />
+          <CallHistorySuggestions
+            input={dest}
+            onSelect={(num) => setDest(num)}
+          />
+        </div>
         <div className="text-center text-xs text-muted h-4">
           {dest && toE164(dest) !== dest ? fmtPhone(toE164(dest)) : ""}
         </div>
@@ -64,7 +72,7 @@ export default function DialerPage() {
           type="button"
           onClick={call}
           disabled={!ready || !dest || !!active}
-          className="w-full btn btn-primary py-4 sm:py-3 text-base disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.98] transition-transform"
+          className="w-full btn btn-primary py-4 sm:py-3 text-base disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <Phone size={20} /> Call
         </button>

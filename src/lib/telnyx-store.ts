@@ -58,6 +58,7 @@ type Store = {
   pickFromPerCall: boolean;
   pendingNextCall: PendingNextCall | null;
   powerDialer: PowerDialerQueue | null;
+  speakerOn: boolean;
 
   setReady: (b: boolean) => void;
   setRegistering: (b: boolean) => void;
@@ -70,6 +71,7 @@ type Store = {
   setAutoRotation: (a: AutoRotation) => void;
   setPickFromPerCall: (b: boolean) => void;
   setPendingNextCall: (n: PendingNextCall | null) => void;
+  setSpeakerOn: (b: boolean) => void;
   startPowerDialer: (
     leads: { id: string; phone: string; name: string | null }[],
   ) => void;
@@ -143,6 +145,7 @@ export const useTelnyxStore = create<Store>((set, get) => ({
   pickFromPerCall: loadPickFromPerCall(),
   pendingNextCall: null,
   powerDialer: null,
+  speakerOn: false,
 
   setReady: (b) => set({ ready: b }),
   setRegistering: (b) => set({ registering: b }),
@@ -171,6 +174,7 @@ export const useTelnyxStore = create<Store>((set, get) => ({
     set({ pickFromPerCall: b });
   },
   setPendingNextCall: (n) => set({ pendingNextCall: n }),
+  setSpeakerOn: (b) => set({ speakerOn: b }),
   startPowerDialer: (leads) =>
     set({ powerDialer: { leads, currentIndex: 0 } }),
   advancePowerDialer: () => {

@@ -2,47 +2,123 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ── Geist Font Import ─── */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap');
+
 @layer base {
+  /* ── Dark Mode (default) ─── */
   :root {
     color-scheme: dark;
+    --color-bg: #0a0a0f;
+    --color-surface: #12121a;
+    --color-elevated: #1a1a24;
+    --color-border: #26263a;
+    --color-muted: #7c7c9a;
+    --color-text: #ededf4;
+    --color-accent-subtle: rgba(226, 88, 34, 0.12);
   }
+
+  /* ── Light Mode ─── */
+  html.light {
+    color-scheme: light;
+    --color-bg: #f5f5f7;
+    --color-surface: #ffffff;
+    --color-elevated: #f0f0f4;
+    --color-border: #d8d8e0;
+    --color-muted: #6e6e82;
+    --color-text: #1a1a2e;
+    --color-accent-subtle: rgba(226, 88, 34, 0.08);
+  }
+
   html,
   body {
     height: 100%;
   }
+
   * {
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
+
+  /* ── Custom Scrollbar ─── */
   ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
+    width: 8px;
+    height: 8px;
   }
   ::-webkit-scrollbar-thumb {
-    background: #2a2a31;
-    border-radius: 5px;
+    background: var(--color-border);
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-muted);
   }
   ::-webkit-scrollbar-track {
     background: transparent;
   }
+
+  /* ── Selection ─── */
+  ::selection {
+    background: rgba(226, 88, 34, 0.25);
+    color: var(--color-text);
+  }
 }
 
 @layer components {
+  /* ── Buttons ─── */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors;
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-medium;
+    transition: all 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .btn:active {
+    transform: scale(0.97);
   }
   .btn-primary {
-    @apply bg-accent hover:bg-accentMuted text-white;
+    @apply bg-accent text-white;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.1), 0 4px 12px -2px rgba(226,88,34,0.2);
+  }
+  .btn-primary:hover {
+    @apply bg-accentMuted;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.15), 0 8px 20px -4px rgba(226,88,34,0.3);
   }
   .btn-ghost {
-    @apply bg-transparent hover:bg-elevated text-text;
+    @apply bg-transparent text-text;
+  }
+  .btn-ghost:hover {
+    @apply bg-elevated;
   }
   .btn-outline {
-    @apply border border-border hover:border-muted text-text;
+    @apply border border-border text-text;
   }
+  .btn-outline:hover {
+    @apply border-muted bg-elevated;
+  }
+
+  /* ── Inputs ─── */
   .input {
-    @apply w-full bg-elevated border border-border rounded-lg px-3 py-2 outline-none focus:border-accent transition-colors text-sm;
+    @apply w-full bg-elevated border border-border rounded-xl px-3 py-2.5 outline-none text-sm text-text;
+    transition: border-color 0.2s cubic-bezier(0.32, 0.72, 0, 1), box-shadow 0.2s cubic-bezier(0.32, 0.72, 0, 1);
   }
+  .input:focus {
+    @apply border-accent;
+    box-shadow: 0 0 0 3px rgba(226, 88, 34, 0.1);
+  }
+  .input::placeholder {
+    @apply text-muted;
+  }
+
+  /* ── Cards ─── */
   .card {
-    @apply bg-surface border border-border rounded-xl;
+    @apply bg-surface border border-border rounded-2xl;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+  }
+
+  /* ── Toggle Switch ─── */
+  .toggle-track {
+    @apply relative w-11 h-6 rounded-full;
+    transition: background-color 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .toggle-thumb {
+    @apply absolute top-0.5 w-5 h-5 rounded-full bg-white shadow-sm;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 }

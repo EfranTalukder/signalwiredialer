@@ -23,10 +23,16 @@ export default function MobileNav() {
   return (
     <nav
       className={cn(
-        "md:hidden fixed left-0 right-0 z-30 bg-surface border-t border-border",
+        "md:hidden fixed left-0 right-0 z-30 border-t border-border/50",
         "pb-[env(safe-area-inset-bottom)]",
         activeCall ? "bottom-[136px]" : "bottom-0",
       )}
+      style={{
+        backgroundColor: "var(--color-surface)",
+        WebkitBackdropFilter: "blur(20px) saturate(180%)",
+        backdropFilter: "blur(20px) saturate(180%)",
+        background: "color-mix(in srgb, var(--color-surface) 90%, transparent)",
+      }}
     >
       <div className="grid grid-cols-5">
         {MOBILE_ITEMS.map((it) => {
@@ -39,12 +45,12 @@ export default function MobileNav() {
               key={it.href}
               href={it.href}
               className={cn(
-                "flex flex-col items-center justify-center py-2.5 gap-0.5 relative transition-colors",
+                "flex flex-col items-center justify-center py-2.5 gap-0.5 relative transition-colors duration-200",
                 active ? "text-accent" : "text-muted",
               )}
             >
-              <Icon size={20} strokeWidth={active ? 2.5 : 2} />
-              <span className="text-[10px] tracking-tight">{it.label}</span>
+              <Icon size={20} strokeWidth={active ? 2.2 : 1.8} />
+              <span className="text-[10px] tracking-tight font-medium">{it.label}</span>
               {showBadge && (
                 <span
                   className={cn(

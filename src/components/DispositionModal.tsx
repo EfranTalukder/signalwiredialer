@@ -43,7 +43,7 @@ function CallbackPreset({
         }
         set(toLocalInput(d));
       }}
-      className="text-[11px] px-2 py-1 rounded-md bg-bg border border-border hover:border-muted transition-colors"
+      className="text-[11px] px-2.5 py-1 rounded-lg bg-bg border border-border hover:border-muted transition-all duration-200 ease-premium active:scale-[0.97]"
     >
       {label}
     </button>
@@ -151,29 +151,29 @@ export default function DispositionModal() {
   }
 
   return (
-    <div className="fixed inset-0 z-[60] bg-black/60 grid place-items-center p-4" onClick={skip}>
+    <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm grid place-items-center p-4" onClick={skip}>
       <div
-        className="w-full max-w-md card p-6 shadow-card"
+        className="w-full max-w-md bg-surface border border-border rounded-2xl p-6 shadow-card animate-slide-up"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between mb-1">
           <div>
-            <div className="text-xs uppercase tracking-wider text-muted">Call ended</div>
-            <h3 className="text-lg font-semibold mt-0.5">{fmtPhone(pending.remote)}</h3>
+            <div className="text-[10px] uppercase tracking-[0.15em] text-muted font-medium">Call ended</div>
+            <h3 className="text-lg font-semibold mt-0.5 tracking-tight">{fmtPhone(pending.remote)}</h3>
           </div>
-          <button onClick={skip} className="text-muted hover:text-text" title="Skip (Esc)">
+          <button onClick={skip} className="text-muted hover:text-text transition-colors p-1" title="Skip (Esc)">
             <X size={18} />
           </button>
         </div>
 
-        <p className="text-xs text-muted mt-1">Quick disposition — or hit Esc to skip.</p>
+        <p className="text-xs text-muted mt-1">Quick disposition &mdash; or hit Esc to skip.</p>
 
         <div className="mt-4 grid grid-cols-2 gap-2">
           {PRESETS.map((p) => (
             <button
               key={p.value}
               onClick={() => setDisp(p.value)}
-              className={`flex items-center justify-between px-3 py-2 rounded-lg border text-sm transition-colors ${
+              className={`flex items-center justify-between px-3 py-2.5 rounded-xl border text-sm transition-all duration-200 ease-premium active:scale-[0.97] ${
                 disp === p.value
                   ? "bg-accent/15 border-accent text-text"
                   : "bg-elevated border-border hover:border-muted"
@@ -189,8 +189,8 @@ export default function DispositionModal() {
         </div>
 
         {disp === "callback" && pending.leadId && (
-          <div className="mt-3 bg-elevated border border-border rounded-lg p-3">
-            <label className="text-[11px] uppercase tracking-wider text-muted">
+          <div className="mt-3 bg-elevated border border-border rounded-xl p-3">
+            <label className="text-[11px] uppercase tracking-[0.15em] text-muted font-medium">
               Schedule callback
             </label>
             <input
@@ -211,7 +211,7 @@ export default function DispositionModal() {
         <textarea
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          placeholder="Notes (optional)…"
+          placeholder="Notes (optional)\u2026"
           rows={3}
           className="input mt-3 resize-none"
         />
@@ -225,15 +225,15 @@ export default function DispositionModal() {
             disabled={saving}
             className="btn btn-primary text-sm disabled:opacity-60"
           >
-            {saving ? "Saving…" : "Save"}
+            {saving ? "Saving\u2026" : "Save"}
           </button>
         </div>
 
         {powerDialer && (
           <div className="mt-3 text-xs text-muted text-center">
-            Power dialer · {powerDialer.currentIndex + 1} of {powerDialer.leads.length}
+            Power dialer &middot; {powerDialer.currentIndex + 1} of {powerDialer.leads.length}
             {powerDialer.currentIndex + 1 < powerDialer.leads.length && (
-              <span className="ml-1">· next auto-dials after save</span>
+              <span className="ml-1">&middot; next auto-dials after save</span>
             )}
           </div>
         )}

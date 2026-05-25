@@ -25,17 +25,17 @@ export default function Dialpad({
   onBackspace: () => void;
 }) {
   return (
-    <div className="grid grid-cols-3 gap-3 sm:gap-3">
+    <div className="grid grid-cols-3 gap-2 sm:gap-3">
       {keys.map(([d, sub]) => (
         <button
           key={d}
           type="button"
           onClick={() => onPress(d)}
-          className="aspect-square min-h-[64px] rounded-2xl bg-elevated hover:bg-border active:bg-border/80 active:scale-95 transition-transform flex flex-col items-center justify-center select-none touch-manipulation"
+          className="aspect-square min-h-[60px] rounded-2xl bg-elevated hover:bg-border/80 active:scale-[0.93] flex flex-col items-center justify-center select-none touch-manipulation transition-all duration-150 ease-premium"
         >
-          <span className="text-3xl sm:text-3xl font-medium leading-none">{d}</span>
+          <span className="text-2xl sm:text-3xl font-medium leading-none">{d}</span>
           {sub && (
-            <span className="text-[10px] tracking-widest text-muted mt-1">
+            <span className="text-[9px] tracking-[0.2em] text-muted mt-1 font-medium">
               {sub}
             </span>
           )}
@@ -45,10 +45,10 @@ export default function Dialpad({
       <button
         type="button"
         onClick={onBackspace}
-        className="aspect-square min-h-[64px] rounded-2xl bg-elevated hover:bg-border active:scale-95 transition-transform flex items-center justify-center text-muted touch-manipulation"
+        className="aspect-square min-h-[60px] rounded-2xl bg-elevated hover:bg-border/80 active:scale-[0.93] flex items-center justify-center text-muted hover:text-text touch-manipulation transition-all duration-150 ease-premium"
         aria-label="Backspace"
       >
-        <Delete size={24} />
+        <Delete size={22} />
       </button>
       <div />
     </div>

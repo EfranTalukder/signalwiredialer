@@ -10,8 +10,16 @@ export default function MobileHeader() {
   const registering = useTelnyxStore((s) => s.registering);
 
   return (
-    <header className="md:hidden sticky top-0 z-20 bg-bg/85 backdrop-blur-md border-b border-border px-4 py-3 flex items-center justify-between pt-[max(0.75rem,env(safe-area-inset-top))]">
-      <div className="flex items-center gap-2">
+    <header
+      className="md:hidden sticky top-0 z-20 border-b border-border/50 px-4 py-3 flex items-center justify-between pt-[max(0.75rem,env(safe-area-inset-top))]"
+      style={{
+        backgroundColor: "var(--color-bg)",
+        WebkitBackdropFilter: "blur(16px) saturate(180%)",
+        backdropFilter: "blur(16px) saturate(180%)",
+        background: "color-mix(in srgb, var(--color-bg) 85%, transparent)",
+      }}
+    >
+      <div className="flex items-center gap-2.5">
         <h1 className="text-sm font-semibold tracking-tight">Dialer Pro</h1>
         <span
           className={cn(
@@ -19,19 +27,19 @@ export default function MobileHeader() {
             ready
               ? "bg-success"
               : registering
-                ? "bg-warning animate-pulse"
+                ? "bg-warning animate-pulse-glow"
                 : "bg-danger",
           )}
           title={ready ? "Registered" : "Offline"}
         />
       </div>
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-0.5">
         <Link
           href="/settings"
-          className="text-muted hover:text-text p-2 -m-1 rounded-md"
+          className="text-muted hover:text-text p-2 -m-1 rounded-xl transition-colors"
           aria-label="Settings"
         >
-          <Settings size={18} />
+          <Settings size={18} strokeWidth={1.8} />
         </Link>
         <button
           type="button"
@@ -39,10 +47,10 @@ export default function MobileHeader() {
             await fetch("/api/auth/logout", { method: "POST" });
             window.location.href = "/login";
           }}
-          className="text-muted hover:text-text p-2 -m-1 rounded-md"
+          className="text-muted hover:text-text p-2 -m-1 rounded-xl transition-colors"
           aria-label="Log out"
         >
-          <LogOut size={18} />
+          <LogOut size={18} strokeWidth={1.8} />
         </button>
       </div>
     </header>

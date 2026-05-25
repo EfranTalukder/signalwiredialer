@@ -1,11 +1,31 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Trash2 } from "lucide-react";
+import { Moon, Sun, Trash2 } from "lucide-react";
 import { fmtPhone } from "@/lib/utils";
 import { useTelnyxStore, type RotationMode } from "@/lib/telnyx-store";
+import { useTheme } from "@/components/ThemeProvider";
 
 type Num = { id: number; e164: string; label: string | null };
+
+function Toggle({
+  enabled,
+  onToggle,
+}: {
+  enabled: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      onClick={onToggle}
+      className={`toggle-track ${enabled ? "bg-accent" : "bg-border"}`}
+    >
+      <span
+        className={`toggle-thumb ${enabled ? "translate-x-5" : "translate-x-0.5"}`}
+      />
+    </button>
+  );
+}
 
 export default function SettingsPage() {
   const [nums, setNums] = useState<Num[]>([]);
@@ -15,6 +35,7 @@ export default function SettingsPage() {
   const setAutoRotation = useTelnyxStore((s) => s.setAutoRotation);
   const pickFromPerCall = useTelnyxStore((s) => s.pickFromPerCall);
   const setPickFromPerCall = useTelnyxStore((s) => s.setPickFromPerCall);
+  const { theme, toggle: toggleTheme } = useTheme();
 
   async function load() {
     const r = await fetch("/api/numbers");
@@ -46,29 +67,64 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="p-4 sm:p-6 max-w-2xl">
+    <div className="p-4 sm:p-6 max-w-2xl pb-24 md:pb-8">
       <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">Settings</h1>
 
+      {/* ── Appearance ─── */}
       <section className="mt-6">
-        <h2 className="text-sm uppercase tracking-wider text-muted">Your Telnyx Numbers</h2>
+        <h2 className="text-[11px] uppercase tracking-[0.15em] text-muted font-medium">Appearance</h2>
         <p className="text-xs text-muted mt-1">
-          Add every DID you've assigned to your Credential Connection in Telnyx. These show up in the dialer's "From" picker.
+          Toggle between dark and light mode.
+        </p>
+
+        <div className="mt-4 card p-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-elevated grid place-items-center">
+              {theme === "dark" ? (
+                <Moon size={16} className="text-accent" />
+              ) : (
+                <Sun size={16} className="text-accent" />
+              )}
+            </div>
+            <div>
+              <div className="text-sm font-medium">
+                {theme === "dark" ? "Dark mode" : "Light mode"}
+              </div>
+              <div className="text-xs text-muted mt-0.5">
+                {theme === "dark"
+                  ? "Easy on the eyes in low light"
+                  : "Clean and bright interface"}
+              </div>
+            </div>
+          </div>
+          <Toggle enabled={theme === "light"} onToggle={toggleTheme} />
+        </div>
+      </section>
+
+      {/* ── Telnyx Numbers ─── */}
+      <section className="mt-10">
+        <h2 className="text-[11px] uppercase tracking-[0.15em] text-muted font-medium">Your Telnyx Numbers</h2>
+        <p className="text-xs text-muted mt-1">
+          Add every DID you&apos;ve assigned to your Credential Connection in Telnyx. These show up in the dialer&apos;s &ldquo;From&rdquo; picker.
         </p>
 
         <div className="mt-4 card divide-y divide-border">
           {nums.map((n) => (
-            <div key={n.id} className="flex items-center justify-between px-4 py-3">
+            <div key={n.id} className="flex items-center justify-between px-4 py-3.5">
               <div>
-                <div className="text-sm">{fmtPhone(n.e164)}</div>
-                <div className="text-xs text-muted">{n.label ?? "—"}</div>
+                <div className="text-sm font-medium">{fmtPhone(n.e164)}</div>
+                <div className="text-xs text-muted mt-0.5">{n.label ?? "\u2014"}</div>
               </div>
-              <button className="text-muted hover:text-danger" onClick={() => remove(n.id)}>
-                <Trash2 size={16} />
+              <button
+                className="text-muted hover:text-danger transition-colors p-1.5 rounded-lg hover:bg-danger/10"
+                onClick={() => remove(n.id)}
+              >
+                <Trash2 size={15} />
               </button>
             </div>
           ))}
           {nums.length === 0 && (
-            <div className="px-4 py-6 text-center text-muted text-sm">No numbers yet.</div>
+            <div className="px-4 py-8 text-center text-muted text-sm">No numbers yet.</div>
           )}
         </div>
 
@@ -89,10 +145,11 @@ export default function SettingsPage() {
         </div>
       </section>
 
+      {/* ── Auto-rotation ─── */}
       <section className="mt-10">
-        <h2 className="text-sm uppercase tracking-wider text-muted">Auto-rotation</h2>
+        <h2 className="text-[11px] uppercase tracking-[0.15em] text-muted font-medium">Auto-rotation</h2>
         <p className="text-xs text-muted mt-1">
-          When enabled, every outbound call uses a different "From" number automatically. When off, you pick manually from the dialer dropdown.
+          When enabled, every outbound call uses a different &ldquo;From&rdquo; number automatically. When off, you pick manually from the dialer dropdown.
         </p>
 
         <div className="mt-4 card p-4 flex items-center justify-between">
@@ -100,29 +157,21 @@ export default function SettingsPage() {
             <div className="text-sm font-medium">Rotate caller ID per call</div>
             <div className="text-xs text-muted mt-0.5">
               {autoRotation.enabled
-                ? `Active — mode: ${autoRotation.mode}`
-                : "Off — manual selection only"}
+                ? `Active \u2014 mode: ${autoRotation.mode}`
+                : "Off \u2014 manual selection only"}
             </div>
           </div>
-          <button
-            onClick={() =>
+          <Toggle
+            enabled={autoRotation.enabled}
+            onToggle={() =>
               setAutoRotation({ ...autoRotation, enabled: !autoRotation.enabled })
             }
-            className={`relative w-11 h-6 rounded-full transition-colors ${
-              autoRotation.enabled ? "bg-accent" : "bg-border"
-            }`}
-          >
-            <span
-              className={`absolute top-0.5 w-5 h-5 rounded-full bg-white transition-transform ${
-                autoRotation.enabled ? "translate-x-5" : "translate-x-0.5"
-              }`}
-            />
-          </button>
+          />
         </div>
 
         {autoRotation.enabled && (
           <div className="mt-3 card p-4">
-            <label className="text-xs uppercase tracking-wider text-muted">Mode</label>
+            <label className="text-[11px] uppercase tracking-[0.15em] text-muted font-medium">Mode</label>
             <select
               className="input mt-2"
               value={autoRotation.mode}
@@ -143,42 +192,36 @@ export default function SettingsPage() {
         )}
       </section>
 
+      {/* ── Power dialer ─── */}
       <section className="mt-10">
-        <h2 className="text-sm uppercase tracking-wider text-muted">Power dialer</h2>
+        <h2 className="text-[11px] uppercase tracking-[0.15em] text-muted font-medium">Power dialer</h2>
         <p className="text-xs text-muted mt-1">
           Controls behavior between calls when running a power dialer queue from Leads.
         </p>
 
         <div className="mt-4 card p-4 flex items-center justify-between">
           <div>
-            <div className="text-sm font-medium">Pick "From" number before each call</div>
+            <div className="text-sm font-medium">Pick &ldquo;From&rdquo; number before each call</div>
             <div className="text-xs text-muted mt-0.5">
               {pickFromPerCall
-                ? "Active — a picker appears before every call in the queue"
-                : "Off — uses your selected number (or auto-rotation) without prompting"}
+                ? "Active \u2014 a picker appears before every call in the queue"
+                : "Off \u2014 uses your selected number (or auto-rotation) without prompting"}
             </div>
           </div>
-          <button
-            onClick={() => setPickFromPerCall(!pickFromPerCall)}
-            className={`relative w-11 h-6 rounded-full transition-colors ${
-              pickFromPerCall ? "bg-accent" : "bg-border"
-            }`}
-          >
-            <span
-              className={`absolute top-0.5 w-5 h-5 rounded-full bg-white transition-transform ${
-                pickFromPerCall ? "translate-x-5" : "translate-x-0.5"
-              }`}
-            />
-          </button>
+          <Toggle
+            enabled={pickFromPerCall}
+            onToggle={() => setPickFromPerCall(!pickFromPerCall)}
+          />
         </div>
       </section>
 
+      {/* ── Webhook URL ─── */}
       <section className="mt-10">
-        <h2 className="text-sm uppercase tracking-wider text-muted">Webhook URL</h2>
+        <h2 className="text-[11px] uppercase tracking-[0.15em] text-muted font-medium">Webhook URL</h2>
         <p className="text-xs text-muted mt-1">
           Paste this into the Telnyx Mission Control Portal &rarr; Call Control Application &rarr; Webhook URL.
         </p>
-        <code className="mt-2 block bg-elevated border border-border rounded-lg px-3 py-2 text-sm font-mono">
+        <code className="mt-2 block bg-elevated border border-border rounded-xl px-3 py-2.5 text-sm font-mono select-all">
           {typeof window !== "undefined" ? `${window.location.origin}/api/telnyx/webhook` : "/api/telnyx/webhook"}
         </code>
       </section>

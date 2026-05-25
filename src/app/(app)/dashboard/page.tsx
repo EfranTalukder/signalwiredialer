@@ -68,11 +68,11 @@ function getHealthStatus(h: NumberHealth): {
       const baseAnswered = h.recentTotal >= 5 ? h.recentAnswered : h.answered;
       const answerRate = baseTotal > 0 ? (baseAnswered / baseTotal) * 100 : 0;
       if (answerRate >= 35) {
-              return { label: "Healthy", color: "text-success", icon: "green", reason: `${Math.round(answerRate)}% answer rate â not flagged` };
+              return { label: "Healthy", color: "text-success", icon: "green", reason: `${Math.round(answerRate)}% answer rate \u2014 not flagged` };
       } else if (answerRate >= 15) {
-              return { label: "Watch", color: "text-warning", icon: "yellow", reason: `${Math.round(answerRate)}% answer rate â may be flagged` };
+              return { label: "Watch", color: "text-warning", icon: "yellow", reason: `${Math.round(answerRate)}% answer rate \u2014 may be flagged` };
       } else {
-              return { label: "Likely Spam", color: "text-danger", icon: "red", reason: `${Math.round(answerRate)}% answer rate â likely marked spam` };
+              return { label: "Likely Spam", color: "text-danger", icon: "red", reason: `${Math.round(answerRate)}% answer rate \u2014 likely marked spam` };
       }
 }
 
@@ -92,7 +92,20 @@ export default function DashboardPage() {
           return () => { alive = false; clearInterval(t); };
   }, []);
 
-  if (!stats) return <div className="p-6 text-sm text-muted">Loadingâ¦</div>;
+  if (!stats) {
+    return (
+      <div className="p-6">
+        <div className="animate-pulse space-y-4">
+          <div className="h-8 w-40 bg-elevated rounded-xl" />
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {[...Array(4)].map((_, i) => (
+              <div key={i} className="h-24 bg-elevated rounded-2xl" />
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
     
       const connectRate = stats.week.total > 0 ? Math.round((stats.week.answered / stats.week.total) * 100) : 0;
       const dispTotal = stats.dispositions.reduce((s, d) => s + d.count, 0);
@@ -111,7 +124,7 @@ export default function DashboardPage() {
               
                     <section className="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-3">
                             <StatCard icon={<PhoneCall size={16} />} label="Calls today" value={stats.today.total.toString()} sub={`${stats.today.answered} answered`} />
-                            <StatCard icon={<Timer size={16} />} label="Talk time today" value={fmtDuration(stats.today.durationSum)} sub={stats.today.total > 0 ? `avg ${fmtDuration(Math.round(stats.today.durationSum / stats.today.total))}/call` : "â"} />
+                            <StatCard icon={<Timer size={16} />} label="Talk time today" value={fmtDuration(stats.today.durationSum)} sub={stats.today.total > 0 ? `avg ${fmtDuration(Math.round(stats.today.durationSum / stats.today.total))}/call` : "\u2014"} />
                             <StatCard icon={<TrendingUp size={16} />} label="Connect rate (7d)" value={`${connectRate}%`} sub={`${stats.week.answered}/${stats.week.total} calls`} />
                             <StatCard icon={<Users size={16} />} label="Calls this week" value={stats.week.total.toString()} sub={`${fmtDuration(stats.week.durationSum)} total talk`} />
                     </section>
@@ -120,7 +133,7 @@ export default function DashboardPage() {
                             <div className="lg:col-span-2 card p-5">
                                       <div className="flex items-center justify-between">
                                                   <h2 className="text-sm font-medium">Last 7 days</h2>
-                                                  <span className="text-xs text-muted">calls / answered</span>
+                                                  <span className="text-[11px] text-muted">calls / answered</span>
                                       </div>
                                       <DailyTrend rows={stats.dailyTrend} />
                             </div>
@@ -129,7 +142,7 @@ export default function DashboardPage() {
                                 {dispTotal === 0 ? (
                               <p className="text-xs text-muted">No dispositions yet. Tag your calls after hangup.</p>
                             ) : (
-                              <div className="space-y-2">
+                              <div className="space-y-2.5">
                                   {stats.dispositions.map((d) => {
                                                   const key = d.disposition ?? "untagged";
                                                   const pct = dispTotal > 0 ? (d.count / dispTotal) * 100 : 0;
@@ -137,10 +150,10 @@ export default function DashboardPage() {
                                                                         <div key={key}>
                                                                                             <div className="flex justify-between text-xs">
                                                                                                                   <span>{DISP_LABELS[key] ?? key.replace(/_/g, " ")}</span>
-                                                                                                                  <span className="text-muted tabular-nums">{d.count}</span>
+                                                                                                                  <span className="text-muted tabular-nums font-mono">{d.count}</span>
                                                                                                 </div>
                                                                                             <div className="mt-1 h-1.5 bg-elevated rounded-full overflow-hidden">
-                                                                                                                  <div className={`h-full ${DISP_COLORS[key] ?? "bg-accent"}`} style={{ width: `${pct}%` }} />
+                                                                                                                  <div className={`h-full rounded-full transition-all duration-500 ${DISP_COLORS[key] ?? "bg-accent"}`} style={{ width: `${pct}%` }} />
                                                                                                 </div>
                                                                         </div>
                                                                       );
@@ -155,10 +168,10 @@ export default function DashboardPage() {
                             <div className="flex items-center gap-2 mb-1">
                                       <BarChart2 size={15} className="text-accent" />
                                       <h2 className="text-sm font-medium">Number Health</h2>
-                                      <span className="text-xs text-muted ml-1">â based on your answer rates</span>
+                                      <span className="text-[11px] text-muted ml-1">&mdash; based on your answer rates</span>
                             </div>
                             <p className="text-xs text-muted mb-4">
-                                      Low answer rate = likely flagged as spam. Green â¥35% Â· Yellow 15â34% Â· Red &lt;15%
+                                      Low answer rate = likely flagged as spam. Green &ge;35% &middot; Yellow 15&ndash;34% &middot; Red &lt;15%
                             </p>
                         {(stats.numberHealth ?? []).length === 0 ? (
                             <p className="text-xs text-muted">No outbound calls yet.</p>
@@ -171,7 +184,7 @@ export default function DashboardPage() {
                                               const answerRate = baseTotal > 0 ? Math.round((baseAnswered / baseTotal) * 100) : 0;
                                               const barColor = health.icon === "green" ? "bg-success" : health.icon === "yellow" ? "bg-warning" : "bg-danger";
                                               return (
-                                                                  <div key={h.fromNumber} className="rounded-lg border border-border bg-elevated p-4 space-y-3">
+                                                                  <div key={h.fromNumber} className="rounded-xl border border-border bg-elevated p-4 space-y-3">
                                                                                     <div className="flex items-start justify-between gap-2">
                                                                                                         <span className="font-mono text-sm font-medium truncate">{fmtPhone(h.fromNumber)}</span>
                                                                                                         <div className={`flex items-center gap-1 text-xs font-medium shrink-0 ${health.color}`}>
@@ -182,17 +195,17 @@ export default function DashboardPage() {
                                                                                     <div>
                                                                                                         <div className="flex justify-between text-xs text-muted mb-1">
                                                                                                                               <span>Answer rate</span>
-                                                                                                                              <span className="tabular-nums font-medium">{answerRate}%</span>
+                                                                                                                              <span className="tabular-nums font-mono font-medium">{answerRate}%</span>
                                                                                                             </div>
                                                                                                         <div className="h-1.5 bg-border rounded-full overflow-hidden">
-                                                                                                                              <div className={`h-full rounded-full transition-all ${barColor}`} style={{ width: `${answerRate}%` }} />
+                                                                                                                              <div className={`h-full rounded-full transition-all duration-500 ${barColor}`} style={{ width: `${answerRate}%` }} />
                                                                                                             </div>
                                                                                                         <p className="text-[11px] text-muted mt-1">{health.reason}</p>
                                                                                         </div>
                                                                                     <div className="flex items-center gap-3 text-xs text-muted border-t border-border pt-2">
-                                                                                                        <span className="flex items-center gap-1"><PhoneCall size={11} /><span className="tabular-nums">{h.total} calls</span></span>
-                                                                                                        <span className="flex items-center gap-1"><Clock size={11} /><span className="tabular-nums">{fmtDuration(h.avgDuration)} avg</span></span>
-                                                                                                        <span className="tabular-nums ml-auto">7d: {h.recentAnswered}/{h.recentTotal}</span>
+                                                                                                        <span className="flex items-center gap-1"><PhoneCall size={11} /><span className="tabular-nums font-mono">{h.total} calls</span></span>
+                                                                                                        <span className="flex items-center gap-1"><Clock size={11} /><span className="tabular-nums font-mono">{fmtDuration(h.avgDuration)} avg</span></span>
+                                                                                                        <span className="tabular-nums font-mono ml-auto">7d: {h.recentAnswered}/{h.recentTotal}</span>
                                                                                         </div>
                                                                   </div>
                                                                 );
@@ -214,8 +227,8 @@ export default function DashboardPage() {
 function StatCard({ icon, label, value, sub }: { icon: React.ReactNode; label: string; value: string; sub: string }) {
       return (
               <div className="card p-4">
-                    <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted">{icon}{label}</div>
-                    <div className="mt-2 text-2xl font-semibold tabular-nums">{value}</div>
+                    <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.12em] text-muted font-medium">{icon}{label}</div>
+                    <div className="mt-2 text-2xl font-semibold tabular-nums font-mono">{value}</div>
                     <div className="text-xs text-muted mt-0.5">{sub}</div>
               </div>
             );
@@ -223,7 +236,7 @@ function StatCard({ icon, label, value, sub }: { icon: React.ReactNode; label: s
 
 function QuickLink({ href, label }: { href: string; label: string }) {
       return (
-              <Link href={href} className="card p-4 flex items-center justify-between hover:border-muted transition-colors">
+              <Link href={href} className="card p-4 flex items-center justify-between hover:border-muted transition-all duration-200 ease-premium active:scale-[0.98]">
                     <span className="text-sm font-medium">{label}</span>
                     <ArrowRight size={14} className="text-muted" />
               </Link>
@@ -249,11 +262,11 @@ function DailyTrend({ rows }: { rows: { day: string; count: number; answered: nu
                           return (
                                         <div key={i} className="flex-1 flex flex-col items-center gap-1.5">
                                                     <div className="w-full flex-1 flex items-end">
-                                                                  <div className="w-full bg-elevated rounded-t relative overflow-hidden" style={{ height: `${h}%`, minHeight: d.count > 0 ? 4 : 0 }} title={`${d.count} calls, ${d.answered} answered`}>
-                                                                                  <div className="absolute bottom-0 left-0 right-0 bg-accent" style={{ height: `${(ansH / Math.max(h, 1)) * 100}%` }} />
+                                                                  <div className="w-full bg-elevated rounded-t-lg relative overflow-hidden" style={{ height: `${h}%`, minHeight: d.count > 0 ? 4 : 0 }} title={`${d.count} calls, ${d.answered} answered`}>
+                                                                                  <div className="absolute bottom-0 left-0 right-0 bg-accent rounded-t-sm transition-all duration-500" style={{ height: `${(ansH / Math.max(h, 1)) * 100}%` }} />
                                                                   </div>
                                                     </div>
-                                                    <span className="text-[10px] text-muted">{d.label}</span>
+                                                    <span className="text-[10px] text-muted font-medium">{d.label}</span>
                                         </div>
                                       );
               })}

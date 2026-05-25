@@ -97,150 +97,180 @@ export default function LeadDetailPage() {
   }
 
   if (!lead) {
-    return <div className="p-6 text-muted text-sm">Loading…</div>;
+    return (
+      <div className="p-6 max-w-4xl mx-auto space-y-6 animate-pulse">
+        <div className="h-6 w-32 bg-elevated rounded" />
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div className="lg:col-span-2 h-96 bg-elevated rounded-2xl" />
+          <div className="h-48 bg-elevated rounded-2xl" />
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div className="p-4 sm:p-6 max-w-4xl">
-      <div className="flex items-center justify-between gap-2 flex-wrap">
+    <div className="p-4 sm:p-6 pb-24 md:pb-8 max-w-4xl">
+      <div className="flex items-center justify-between gap-4 flex-wrap mb-6">
         <Link
           href="/leads"
-          className="text-sm text-muted hover:text-text inline-flex items-center gap-1.5"
+          className="text-sm font-medium text-muted hover:text-text inline-flex items-center gap-1.5 transition-colors group"
         >
-          <ArrowLeft size={14} /> All leads
+          <ArrowLeft size={16} className="group-hover:-translate-x-0.5 transition-transform" /> All leads
         </Link>
         <div className="flex items-center gap-2">
-          {saving && <span className="text-xs text-muted">Saving…</span>}
+          {saving && <span className="text-xs text-muted mr-2">Saving\u2026</span>}
           <button
             disabled={!ready || !!activeCall}
             onClick={() =>
               startCall(lead.phone, { leadId: lead.id }).catch((e: Error) => alert(e.message))
             }
-            className="btn btn-primary disabled:opacity-40"
+            className="btn btn-primary disabled:opacity-40 animate-fade-in"
           >
-            <Phone size={16} />
-            <span className="hidden sm:inline">Call {fmtPhone(lead.phone)}</span>
+            <Phone size={16} fill="currentColor" />
+            <span className="hidden sm:inline">Call <span className="font-mono ml-1">{fmtPhone(lead.phone)}</span></span>
             <span className="sm:hidden">Call</span>
           </button>
-          <button onClick={remove} className="btn btn-ghost text-danger">
+          <button onClick={remove} className="btn btn-outline text-danger hover:bg-danger/10 hover:border-danger/30 transition-colors" aria-label="Delete lead">
             <Trash2 size={16} />
           </button>
         </div>
       </div>
 
-      <div className="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="lg:col-span-2 space-y-4">
-          <section className="card p-5">
-            <h2 className="text-xs uppercase tracking-wider text-muted mb-3">Contact</h2>
-            <Field label="Name" value={lead.name ?? ""} onSave={(v) => patch({ name: v })} />
-            <Field label="Phone" value={lead.phone} onSave={(v) => patch({ phone: v })} />
-            <Field label="Company" value={lead.company ?? ""} onSave={(v) => patch({ company: v })} />
-            <Field label="Email" value={lead.email ?? ""} onSave={(v) => patch({ email: v })} />
-            <Field label="Status" value={lead.status} onSave={(v) => patch({ status: v })} />
-            <Field
-              label="Notes"
-              value={lead.notes ?? ""}
-              multiline
-              onSave={(v) => patch({ notes: v })}
-            />
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div className="lg:col-span-2 space-y-5">
+          <section className="card p-5 lg:p-6">
+            <h2 className="text-[11px] uppercase tracking-[0.15em] text-muted font-medium mb-4">Contact Details</h2>
+            <div className="space-y-4">
+              <Field label="Name" value={lead.name ?? ""} onSave={(v) => patch({ name: v })} />
+              <Field label="Phone" value={lead.phone} onSave={(v) => patch({ phone: v })} mono />
+              <Field label="Company" value={lead.company ?? ""} onSave={(v) => patch({ company: v })} />
+              <Field label="Email" value={lead.email ?? ""} onSave={(v) => patch({ email: v })} />
+              <Field label="Status" value={lead.status} onSave={(v) => patch({ status: v })} />
+              <Field
+                label="Notes"
+                value={lead.notes ?? ""}
+                multiline
+                onSave={(v) => patch({ notes: v })}
+              />
+            </div>
           </section>
 
           {cols.length > 0 && (
-            <section className="card p-5">
-              <h2 className="text-xs uppercase tracking-wider text-muted mb-3">Custom fields</h2>
-              {cols.map((c) => (
-                <Field
-                  key={c.key}
-                  label={c.label}
-                  value={String(lead.customFields?.[c.key] ?? "")}
-                  onSave={(v) =>
-                    patch({
-                      customFields: { ...(lead.customFields ?? {}), [c.key]: v },
-                    })
-                  }
-                />
-              ))}
+            <section className="card p-5 lg:p-6 animate-fade-in">
+              <h2 className="text-[11px] uppercase tracking-[0.15em] text-muted font-medium mb-4">Custom Fields</h2>
+              <div className="space-y-4">
+                {cols.map((c) => (
+                  <Field
+                    key={c.key}
+                    label={c.label}
+                    value={String(lead.customFields?.[c.key] ?? "")}
+                    onSave={(v) =>
+                      patch({
+                        customFields: { ...(lead.customFields ?? {}), [c.key]: v },
+                      })
+                    }
+                  />
+                ))}
+              </div>
             </section>
           )}
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-5">
           <section className="card p-5">
-            <h2 className="text-xs uppercase tracking-wider text-muted mb-3">Summary</h2>
-            <div className="text-sm space-y-2">
-              <div className="flex justify-between">
+            <h2 className="text-[11px] uppercase tracking-[0.15em] text-muted font-medium mb-4">Summary</h2>
+            <div className="text-sm space-y-3">
+              <div className="flex justify-between items-center py-1 border-b border-border/50">
                 <span className="text-muted">Total calls</span>
-                <span>{calls.length}</span>
+                <span className="font-mono font-medium">{calls.length}</span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between items-center py-1 border-b border-border/50">
                 <span className="text-muted">Last contact</span>
-                <span>
+                <span className="text-right">
                   {lead.lastCalledAt
-                    ? new Date(lead.lastCalledAt).toLocaleString()
+                    ? new Date(lead.lastCalledAt).toLocaleString(undefined, {
+                        month: 'short', day: 'numeric', hour: 'numeric', minute: 'numeric'
+                      })
                     : "Never"}
                 </span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between items-center py-1 border-b border-border/50">
                 <span className="text-muted">Created</span>
-                <span>{new Date(lead.createdAt).toLocaleDateString()}</span>
+                <span>{new Date(lead.createdAt).toLocaleDateString(undefined, {
+                  month: 'short', day: 'numeric', year: 'numeric'
+                })}</span>
               </div>
             </div>
           </section>
         </div>
       </div>
 
-      <section className="mt-6">
-        <h2 className="text-sm font-medium mb-3">Call history</h2>
+      <section className="mt-8">
+        <h2 className="text-sm font-semibold tracking-tight mb-4 px-1">Call History</h2>
         {calls.length === 0 ? (
-          <div className="card p-8 text-center text-sm text-muted">
-            No calls yet — hit the call button above to make one.
+          <div className="card p-12 text-center text-sm text-muted">
+            <Phone className="w-12 h-12 mx-auto text-muted/30 mb-3" />
+            No calls yet. Hit the call button above to start.
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-3">
             {calls.map((c) => (
-              <div key={c.call.id} className="card p-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 grid place-items-center rounded-lg bg-elevated">
-                    {c.call.direction === "outbound" ? (
-                      <Phone size={14} />
-                    ) : (
-                      <PhoneIncoming size={14} />
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm">
-                      {new Date(c.call.startedAt).toLocaleString()} ·{" "}
-                      {fmtDuration(c.call.durationSec)}
-                      {c.call.disposition && (
-                        <span className="ml-2 px-1.5 py-0.5 bg-elevated rounded text-[10px] uppercase tracking-wider">
-                          {c.call.disposition.replace(/_/g, " ")}
-                        </span>
+              <div key={c.call.id} className="card p-4 transition-all duration-200 hover:border-muted/50">
+                <div className="flex flex-col md:flex-row md:items-center gap-4">
+                  <div className="flex items-center gap-4 flex-1 min-w-0">
+                    <div className="w-10 h-10 grid place-items-center rounded-xl bg-elevated shrink-0">
+                      {c.call.direction === "outbound" ? (
+                        <Phone size={16} className="text-muted" />
+                      ) : (
+                        <PhoneIncoming size={16} className="text-muted" />
                       )}
                     </div>
-                    <div className="text-xs text-muted">
-                      via {c.call.direction === "outbound" ? c.call.fromNumber : c.call.toNumber}
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-medium flex items-center gap-2">
+                        <span>{new Date(c.call.startedAt).toLocaleString(undefined, {
+                          month: 'short', day: 'numeric', hour: 'numeric', minute: 'numeric'
+                        })}</span>
+                        <span className="text-muted/40">&middot;</span>
+                        <span className="font-mono">{fmtDuration(c.call.durationSec)}</span>
+                        {c.call.disposition && (
+                          <>
+                            <span className="text-muted/40">&middot;</span>
+                            <span className="px-1.5 py-0.5 bg-elevated rounded-md text-[9px] uppercase tracking-wider font-medium text-text">
+                              {c.call.disposition.replace(/_/g, " ")}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                      <div className="text-xs text-muted mt-1 truncate">
+                        via <span className="font-mono">{c.call.direction === "outbound" ? c.call.fromNumber : c.call.toNumber}</span>
+                      </div>
                     </div>
                   </div>
+                  
                   {c.recordingUrl ? (
-                    <div className="flex items-center gap-2">
-                      <audio src={c.recordingUrl} controls className="h-9" />
+                    <div className="flex items-center gap-2 w-full md:w-auto bg-elevated/30 p-1.5 rounded-xl border border-border/50">
+                      <audio src={c.recordingUrl} controls className="h-9 flex-1 md:w-56 [&::-webkit-media-controls-panel]:bg-elevated" />
                       <a
                         href={c.recordingUrl}
                         download
-                        className="btn btn-ghost"
+                        className="w-9 h-9 grid place-items-center rounded-lg bg-surface hover:bg-elevated text-text transition-colors shrink-0"
                         title="Download"
                       >
-                        <Download size={14} />
+                        <Download size={16} />
                       </a>
                     </div>
                   ) : (
-                    <AudioLines size={14} className="text-muted opacity-50" />
+                    <div className="hidden md:flex items-center justify-center w-9 h-9 rounded-lg bg-elevated/50 text-muted shrink-0" title="No recording">
+                      <AudioLines size={16} className="opacity-50" />
+                    </div>
                   )}
                 </div>
                 {c.call.notes && (
-                  <p className="mt-3 ml-11 text-sm text-muted whitespace-pre-wrap">
-                    {c.call.notes}
-                  </p>
+                  <div className="mt-4 pt-4 border-t border-border/50">
+                    <p className="text-sm text-muted whitespace-pre-wrap leading-relaxed">
+                      {c.call.notes}
+                    </p>
+                  </div>
                 )}
               </div>
             ))}
@@ -256,11 +286,13 @@ function Field({
   value,
   onSave,
   multiline,
+  mono,
 }: {
   label: string;
   value: string;
   onSave: (v: string) => void | Promise<void>;
   multiline?: boolean;
+  mono?: boolean;
 }) {
   const [v, setV] = useState(value ?? "");
   useEffect(() => setV(value ?? ""), [value]);
@@ -268,22 +300,27 @@ function Field({
     if (v !== value) onSave(v);
   };
   return (
-    <div className="mb-3 last:mb-0">
-      <label className="text-[11px] uppercase tracking-wider text-muted">{label}</label>
+    <div>
+      <label className="text-[10px] uppercase tracking-wider text-muted font-medium mb-1 block">
+        {label}
+      </label>
       {multiline ? (
         <textarea
           value={v}
           onChange={(e) => setV(e.target.value)}
           onBlur={commit}
           rows={3}
-          className="input mt-1 resize-none"
+          className="input resize-none bg-transparent hover:bg-elevated/50 transition-colors"
         />
       ) : (
         <input
           value={v}
           onChange={(e) => setV(e.target.value)}
           onBlur={commit}
-          className="input mt-1"
+          onKeyDown={(e) => {
+            if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+          }}
+          className={`input bg-transparent hover:bg-elevated/50 transition-colors ${mono ? "font-mono" : ""}`}
         />
       )}
     </div>

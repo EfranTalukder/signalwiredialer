@@ -70,16 +70,16 @@ export default function Nav() {
 
   return (
     <aside className="hidden md:flex w-56 shrink-0 border-r border-border bg-surface flex-col">
-      <div className="px-4 py-5">
-        <h2 className="text-base font-semibold tracking-tight">Pro Dialer</h2>
-        <div className="mt-2 flex items-center gap-2 text-xs">
+      <div className="px-4 py-6">
+        <h2 className="text-base font-semibold tracking-tight">Dialer Pro</h2>
+        <div className="mt-2.5 flex items-center gap-2 text-xs">
           <span
             className={cn(
               "w-2 h-2 rounded-full",
               ready
                 ? "bg-success"
                 : registering
-                  ? "bg-warning animate-pulse"
+                  ? "bg-warning animate-pulse-glow"
                   : "bg-danger",
             )}
           />
@@ -87,7 +87,7 @@ export default function Nav() {
             {ready
               ? "Registered"
               : registering
-                ? "Connecting…"
+                ? "Connecting\u2026"
                 : err
                   ? "Error"
                   : "Offline"}
@@ -95,7 +95,7 @@ export default function Nav() {
         </div>
       </div>
 
-      <nav className="flex-1 px-2 space-y-1">
+      <nav className="flex-1 px-2 space-y-0.5">
         {NAV_ITEMS.map((it) => {
           const Icon = it.icon;
           const active = pathname.startsWith(it.href);
@@ -106,13 +106,13 @@ export default function Nav() {
               key={it.href}
               href={it.href}
               className={cn(
-                "flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors",
+                "flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm transition-all duration-200 ease-premium",
                 active
-                  ? "bg-elevated text-text"
-                  : "text-muted hover:text-text hover:bg-elevated",
+                  ? "bg-elevated text-text font-medium"
+                  : "text-muted hover:text-text hover:bg-elevated/60",
               )}
             >
-              <Icon size={16} strokeWidth={2} />
+              <Icon size={16} strokeWidth={active ? 2.2 : 1.8} />
               <span className="flex-1">{it.label}</span>
               {showBadge && (
                 <span
@@ -138,9 +138,9 @@ export default function Nav() {
             await fetch("/api/auth/logout", { method: "POST" });
             window.location.href = "/login";
           }}
-          className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-muted hover:text-text hover:bg-elevated transition-colors"
+          className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm text-muted hover:text-text hover:bg-elevated/60 transition-all duration-200 ease-premium"
         >
-          <LogOut size={16} /> Log out
+          <LogOut size={16} strokeWidth={1.8} /> Log out
         </button>
       </div>
     </aside>

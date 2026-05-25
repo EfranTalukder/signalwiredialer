@@ -6,6 +6,7 @@ import { useTelnyx } from "./TelnyxProvider";
 import { useTelnyxStore } from "@/lib/telnyx-store";
 import Dialpad from "./Dialpad";
 import NumberPicker from "./NumberPicker";
+import CallHistorySuggestions from "./CallHistorySuggestions";
 import { fmtPhone, toE164 } from "@/lib/utils";
 
 export default function QuickCallFAB() {
@@ -49,30 +50,38 @@ export default function QuickCallFAB() {
       {open && (
         <div
           ref={popoverRef}
-          className="fixed z-40 card shadow-card
+          className="fixed z-40 shadow-card
             bottom-[calc(env(safe-area-inset-bottom)+136px)] left-3 right-3 p-4
-            md:bottom-24 md:right-6 md:left-auto md:w-80 md:p-5"
+            md:bottom-24 md:right-6 md:left-auto md:w-80 md:p-5
+            bg-surface border border-border rounded-2xl"
         >
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-semibold">Quick call</h3>
             <button
               onClick={() => setOpen(false)}
-              className="text-muted hover:text-text"
+              className="text-muted hover:text-text transition-colors"
             >
               <X size={16} />
             </button>
           </div>
           <div className="space-y-2">
             <NumberPicker />
-            <input
-              type="tel"
-              inputMode="tel"
-              value={dest}
-              onChange={(e) => setDest(e.target.value)}
-              placeholder="Number"
-              className="input text-center text-lg tracking-wide"
-              autoFocus
-            />
+            <div className="relative">
+              <input
+                type="tel"
+                inputMode="tel"
+                value={dest}
+                onChange={(e) => setDest(e.target.value)}
+                placeholder="Number"
+                className="input text-center text-lg tracking-wide"
+                autoFocus
+                autoComplete="off"
+              />
+              <CallHistorySuggestions
+                input={dest}
+                onSelect={(num) => setDest(num)}
+              />
+            </div>
             <div className="text-center text-[11px] text-muted h-3">
               {dest && toE164(dest) !== dest ? fmtPhone(toE164(dest)) : ""}
             </div>

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ExternalLink, Phone, Play, Plus, Upload, X } from "lucide-react";
 import { useTelnyx } from "./TelnyxProvider";
 import { useTelnyxStore } from "@/lib/telnyx-store";
-import { fmtPhone } from "@/lib/utils";
+import { cn, fmtPhone } from "@/lib/utils";
 
 type Lead = {
   id: string;
@@ -122,25 +122,25 @@ export default function LeadsGrid() {
   );
 
   return (
-    <div className="p-4 sm:p-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div className="p-4 sm:p-6 pb-24 md:pb-8">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">Leads</h1>
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:flex-wrap">
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search leads…"
-            className="input w-full sm:w-56"
+            className="input w-full sm:w-64"
           />
           <div className="flex items-center gap-2 flex-wrap">
             {selected.size > 0 && (
               <button
                 onClick={startPowerDialer}
                 disabled={!ready || !!activeCall}
-                className="btn btn-primary disabled:opacity-40 flex-1 sm:flex-none"
+                className="btn btn-primary disabled:opacity-40 flex-1 sm:flex-none animate-fade-in"
                 title={!ready ? "Wait for registration" : ""}
               >
-                <Play size={16} /> Power dial ({selected.size})
+                <Play size={16} fill="currentColor" /> Power dial ({selected.size})
               </button>
             )}
             <button
@@ -158,7 +158,7 @@ export default function LeadsGrid() {
               <Plus size={16} /> <span className="hidden sm:inline">Column</span>
               <span className="sm:hidden">Column</span>
             </button>
-            <label className="btn btn-outline cursor-pointer flex-1 sm:flex-none">
+            <label className="btn btn-outline cursor-pointer flex-1 sm:flex-none hover:border-accent hover:text-accent transition-colors">
               <Upload size={16} /> <span>CSV</span>
               <input
                 type="file"
@@ -176,44 +176,44 @@ export default function LeadsGrid() {
       </div>
 
       {/* Mobile card list */}
-      <div className="mt-4 md:hidden space-y-2">
+      <div className="mt-6 md:hidden space-y-3">
         {leads.length === 0 ? (
           <div className="card p-8 text-center text-sm text-muted">
             No leads yet. Add one or import a CSV.
           </div>
         ) : (
           leads.map((l) => (
-            <div key={l.id} className="card p-3">
-              <div className="flex items-start gap-3">
+            <div key={l.id} className="card p-4 transition-all duration-200 active:scale-[0.98]">
+              <div className="flex items-start gap-4">
                 <input
                   type="checkbox"
                   checked={selected.has(l.id)}
                   onChange={() => toggleSelected(l.id)}
-                  className="accent-accent mt-1.5"
+                  className="w-4 h-4 rounded border-border text-accent focus:ring-accent mt-0.5"
                 />
                 <Link href={`/leads/${l.id}`} className="flex-1 min-w-0">
                   <div className="text-sm font-medium truncate">
                     {l.name || l.phone || "(no name)"}
                   </div>
-                  <div className="text-xs text-muted truncate">
+                  <div className="text-xs text-muted truncate mt-0.5">
                     {l.phone}
-                    {l.company && <span className="ml-2">· {l.company}</span>}
+                    {l.company && <span className="ml-2">&middot; {l.company}</span>}
                   </div>
                   {l.status && l.status !== "new" && (
-                    <span className="inline-block mt-1 px-1.5 py-0.5 bg-elevated rounded text-[10px] uppercase tracking-wider">
-                      {l.status}
+                    <span className="inline-block mt-2 px-2 py-0.5 bg-elevated rounded-md text-[10px] uppercase tracking-wider font-medium text-text">
+                      {l.status.replace(/_/g, " ")}
                     </span>
                   )}
                 </Link>
                 <button
-                  disabled={!ready}
+                  disabled={!ready || !!activeCall}
                   onClick={(e) => {
                     e.stopPropagation();
                     startCall(l.phone, { leadId: l.id }).catch((err: Error) =>
                       alert(err.message),
                     );
                   }}
-                  className="w-10 h-10 grid place-items-center rounded-full bg-accent/10 active:bg-accent/30 text-accent transition-colors disabled:opacity-40 shrink-0"
+                  className="w-10 h-10 grid place-items-center rounded-xl bg-accent/10 active:bg-accent/20 text-accent transition-colors disabled:opacity-40 shrink-0"
                   aria-label="Call"
                 >
                   <Phone size={16} />
@@ -225,45 +225,45 @@ export default function LeadsGrid() {
       </div>
 
       {/* Desktop table */}
-      <div className="mt-4 hidden md:block card overflow-auto">
+      <div className="mt-6 hidden md:block card overflow-auto border-border/60">
         <table className="w-full text-sm">
-          <thead className="bg-elevated text-muted text-xs uppercase tracking-wider">
+          <thead className="bg-elevated/50 text-muted text-[10px] uppercase tracking-[0.1em] font-medium border-b border-border/60">
             <tr>
-              <th className="px-3 py-2 w-8">
+              <th className="px-4 py-3 w-10 text-center">
                 <input
                   type="checkbox"
                   checked={leads.length > 0 && selected.size === leads.length}
                   onChange={selectAllVisible}
-                  className="accent-accent"
+                  className="w-4 h-4 rounded border-border text-accent focus:ring-accent"
                 />
               </th>
-              <th className="text-left px-3 py-2 w-10"></th>
+              <th className="text-left px-3 py-3 w-12"></th>
               {allColumns.map((c) => (
-                <th key={c.key} className="text-left px-3 py-2 font-normal whitespace-nowrap">
+                <th key={c.key} className="text-left px-4 py-3 font-medium whitespace-nowrap">
                   {c.label}
                 </th>
               ))}
               <th className="w-16"></th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-border/60">
             {leads.map((l) => (
-              <tr key={l.id} className="border-t border-border hover:bg-elevated/50 group">
-                <td className="px-3 py-1.5">
+              <tr key={l.id} className="hover:bg-elevated/40 group transition-colors duration-200">
+                <td className="px-4 py-2.5 text-center">
                   <input
                     type="checkbox"
                     checked={selected.has(l.id)}
                     onChange={() => toggleSelected(l.id)}
-                    className="accent-accent"
+                    className="w-4 h-4 rounded border-border text-accent focus:ring-accent"
                   />
                 </td>
-                <td className="px-2 py-1.5">
+                <td className="px-2 py-2.5">
                   <button
-                    disabled={!ready}
+                    disabled={!ready || !!activeCall}
                     onClick={() =>
                       startCall(l.phone, { leadId: l.id }).catch((e: Error) => alert(e.message))
                     }
-                    className="w-8 h-8 grid place-items-center rounded-lg bg-accent/10 hover:bg-accent/20 text-accent transition-colors disabled:opacity-40"
+                    className="w-8 h-8 grid place-items-center rounded-lg bg-accent/10 hover:bg-accent/20 active:scale-95 text-accent transition-all duration-200 disabled:opacity-40"
                     title="Call"
                   >
                     <Phone size={14} />
@@ -293,20 +293,21 @@ export default function LeadsGrid() {
                       value={val}
                       onChange={(v) => patch(l.id, { [k]: v } as Partial<Lead>)}
                       phone={k === "phone"}
+                      isStatus={k === "status"}
                     />
                   );
                 })}
-                <td className="px-2 py-1.5">
-                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                <td className="px-4 py-2.5 text-right">
+                  <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                     <Link
                       href={`/leads/${l.id}`}
-                      className="text-muted hover:text-text p-1"
+                      className="text-muted hover:text-text p-1.5 rounded-md hover:bg-elevated transition-colors"
                       title="Open details"
                     >
-                      <ExternalLink size={14} />
+                      <ExternalLink size={15} />
                     </Link>
-                    <button onClick={() => remove(l.id)} className="text-muted hover:text-danger p-1" title="Delete">
-                      <X size={14} />
+                    <button onClick={() => remove(l.id)} className="text-muted hover:text-danger p-1.5 rounded-md hover:bg-danger/10 transition-colors" title="Delete">
+                      <X size={15} />
                     </button>
                   </div>
                 </td>
@@ -316,9 +317,12 @@ export default function LeadsGrid() {
               <tr>
                 <td
                   colSpan={allColumns.length + 3}
-                  className="px-3 py-12 text-center text-muted text-sm"
+                  className="px-4 py-16 text-center text-muted text-sm"
                 >
-                  No leads yet. Add one or import a CSV.
+                  <div className="max-w-xs mx-auto">
+                    <UsersIcon className="w-12 h-12 mx-auto text-muted/30 mb-4" />
+                    <p>No leads yet. Add one manually or import a CSV to get started.</p>
+                  </div>
                 </td>
               </tr>
             )}
@@ -332,19 +336,33 @@ export default function LeadsGrid() {
   );
 }
 
+// Icon for empty state
+function UsersIcon(props: React.ComponentProps<"svg">) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+    </svg>
+  );
+}
+
 function Cell({
   value,
   onChange,
   phone,
+  isStatus,
 }: {
   value: string;
   onChange: (v: string) => void;
   phone?: boolean;
+  isStatus?: boolean;
 }) {
   const [v, setV] = useState(value ?? "");
   useEffect(() => setV(value ?? ""), [value]);
   return (
-    <td className="px-1 py-0.5">
+    <td className="px-1 py-1.5">
       <input
         value={v}
         onChange={(e) => setV(e.target.value)}
@@ -354,8 +372,13 @@ function Cell({
         onKeyDown={(e) => {
           if (e.key === "Enter") (e.target as HTMLInputElement).blur();
         }}
-        className="w-full bg-transparent rounded-md px-2 py-1.5 focus:bg-elevated focus:outline-none focus:ring-1 focus:ring-accent/40 text-sm"
-        placeholder={phone ? "+1…" : ""}
+        className={cn(
+          "w-full bg-transparent rounded-lg px-3 py-2 text-sm transition-all duration-200",
+          "hover:bg-elevated/50 focus:bg-elevated focus:outline-none focus:ring-1 focus:ring-accent/40",
+          isStatus && "text-[11px] uppercase tracking-wider font-medium text-muted",
+          phone && "font-mono"
+        )}
+        placeholder={phone ? "+1…" : "—"}
       />
     </td>
   );
@@ -367,10 +390,21 @@ function AddLeadModal({ onClose, onDone }: { onClose: () => void; onDone: () => 
   const [company, setCompany] = useState("");
   return (
     <Modal onClose={onClose} title="New lead">
-      <input className="input" placeholder="Phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
-      <input className="input mt-2" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
-      <input className="input mt-2" placeholder="Company" value={company} onChange={(e) => setCompany(e.target.value)} />
-      <div className="mt-4 flex justify-end gap-2">
+      <div className="space-y-3 mt-1">
+        <div>
+          <label className="text-[10px] uppercase tracking-wider text-muted font-medium mb-1 block">Phone</label>
+          <input className="input" placeholder="+1234567890" value={phone} onChange={(e) => setPhone(e.target.value)} autoFocus />
+        </div>
+        <div>
+          <label className="text-[10px] uppercase tracking-wider text-muted font-medium mb-1 block">Name</label>
+          <input className="input" placeholder="John Doe" value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+        <div>
+          <label className="text-[10px] uppercase tracking-wider text-muted font-medium mb-1 block">Company</label>
+          <input className="input" placeholder="Acme Corp" value={company} onChange={(e) => setCompany(e.target.value)} />
+        </div>
+      </div>
+      <div className="mt-6 flex justify-end gap-2">
         <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
         <button
           className="btn btn-primary"
@@ -385,7 +419,7 @@ function AddLeadModal({ onClose, onDone }: { onClose: () => void; onDone: () => 
             onClose();
           }}
         >
-          Add
+          Add lead
         </button>
       </div>
     </Modal>
@@ -397,13 +431,21 @@ function AddColumnModal({ onClose, onDone }: { onClose: () => void; onDone: () =
   const [type, setType] = useState("text");
   return (
     <Modal onClose={onClose} title="New custom column">
-      <input className="input" placeholder="Column name (e.g. Industry)" value={label} onChange={(e) => setLabel(e.target.value)} />
-      <select className="input mt-2" value={type} onChange={(e) => setType(e.target.value)}>
-        <option value="text">Text</option>
-        <option value="number">Number</option>
-        <option value="date">Date</option>
-      </select>
-      <div className="mt-4 flex justify-end gap-2">
+      <div className="space-y-3 mt-1">
+        <div>
+          <label className="text-[10px] uppercase tracking-wider text-muted font-medium mb-1 block">Column name</label>
+          <input className="input" placeholder="e.g. Industry" value={label} onChange={(e) => setLabel(e.target.value)} autoFocus />
+        </div>
+        <div>
+          <label className="text-[10px] uppercase tracking-wider text-muted font-medium mb-1 block">Type</label>
+          <select className="input" value={type} onChange={(e) => setType(e.target.value)}>
+            <option value="text">Text</option>
+            <option value="number">Number</option>
+            <option value="date">Date</option>
+          </select>
+        </div>
+      </div>
+      <div className="mt-6 flex justify-end gap-2">
         <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
         <button
           className="btn btn-primary"
@@ -419,7 +461,7 @@ function AddColumnModal({ onClose, onDone }: { onClose: () => void; onDone: () =
             onClose();
           }}
         >
-          Add
+          Add column
         </button>
       </div>
     </Modal>
@@ -436,12 +478,12 @@ function Modal({
   children: React.ReactNode;
 }) {
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 grid place-items-center p-4" onClick={onClose}>
-      <div className="w-full max-w-sm card p-5" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="text-base font-semibold">{title}</h3>
-          <button onClick={onClose} className="text-muted hover:text-text">
-            <X size={16} />
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm grid place-items-center p-4" onClick={onClose}>
+      <div className="w-full max-w-sm bg-surface border border-border rounded-2xl p-6 shadow-card animate-slide-up" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
+          <button onClick={onClose} className="text-muted hover:text-text transition-colors p-1 rounded-md hover:bg-elevated">
+            <X size={18} />
           </button>
         </div>
         {children}

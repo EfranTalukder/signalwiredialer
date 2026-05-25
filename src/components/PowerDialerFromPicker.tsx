@@ -54,12 +54,12 @@ export default function PowerDialerFromPicker() {
   }
 
   return (
-    <div className="fixed inset-0 z-[60] bg-black/60 grid place-items-center p-4">
-      <div className="w-full max-w-md card p-6 shadow-card">
+    <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm grid place-items-center p-4">
+      <div className="w-full max-w-md bg-surface border border-border rounded-2xl p-6 shadow-card animate-slide-up">
         <div className="flex items-start justify-between mb-1">
           <div>
-            <div className="text-xs uppercase tracking-wider text-muted">Next call</div>
-            <h3 className="text-lg font-semibold mt-0.5">
+            <div className="text-[10px] uppercase tracking-[0.15em] text-muted font-medium">Next call</div>
+            <h3 className="text-lg font-semibold mt-0.5 tracking-tight">
               {pending.name ?? fmtPhone(pending.phone)}
             </h3>
             {pending.name && (
@@ -68,14 +68,14 @@ export default function PowerDialerFromPicker() {
           </div>
           <button
             onClick={stopQueue}
-            className="text-muted hover:text-danger"
+            className="text-muted hover:text-danger transition-colors p-1"
             title="End power dialer"
           >
             <X size={18} />
           </button>
         </div>
 
-        <p className="text-xs text-muted mt-3">Pick the "From" number to call with.</p>
+        <p className="text-xs text-muted mt-3">Pick the &ldquo;From&rdquo; number to call with.</p>
 
         {numbers.length === 0 ? (
           <div className="mt-3 text-sm text-warning">
@@ -90,7 +90,7 @@ export default function PowerDialerFromPicker() {
                   <button
                     onClick={() => setChoice(n.e164)}
                     className={cn(
-                      "w-full px-3 py-2.5 rounded-lg border text-left text-sm transition-colors flex items-center justify-between",
+                      "w-full px-3 py-2.5 rounded-xl border text-left text-sm transition-all duration-200 ease-premium flex items-center justify-between active:scale-[0.98]",
                       active
                         ? "bg-accent/15 border-accent text-text"
                         : "bg-elevated border-border hover:border-muted",
@@ -103,7 +103,7 @@ export default function PowerDialerFromPicker() {
                       )}
                     </span>
                     {active && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-accent" />
+                      <span className="w-2 h-2 rounded-full bg-accent" />
                     )}
                   </button>
                 </li>
@@ -121,15 +121,15 @@ export default function PowerDialerFromPicker() {
             disabled={!choice || calling}
             className="btn btn-primary text-sm disabled:opacity-60"
           >
-            <Phone size={14} /> {calling ? "Calling…" : "Call now"}
+            <Phone size={14} /> {calling ? "Calling\u2026" : "Call now"}
           </button>
         </div>
 
         {powerDialer && (
           <div className="mt-3 text-xs text-muted text-center">
-            Power dialer · {powerDialer.currentIndex + 1} of {powerDialer.leads.length}
+            Power dialer &middot; {powerDialer.currentIndex + 1} of {powerDialer.leads.length}
             {remaining > 1 && (
-              <span className="ml-1">· {remaining - 1} more after this</span>
+              <span className="ml-1">&middot; {remaining - 1} more after this</span>
             )}
           </div>
         )}

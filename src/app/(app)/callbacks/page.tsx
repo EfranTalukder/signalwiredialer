@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, Clock, Phone } from "lucide-react";
+import { Check, Clock, Phone, CalendarClock } from "lucide-react";
 import { useTelnyx } from "@/components/TelnyxProvider";
 import { useTelnyxStore } from "@/lib/telnyx-store";
 import { cn, fmtPhone } from "@/lib/utils";
@@ -38,9 +38,12 @@ export default function CallbacksPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const r = await fetch("/api/callbacks");
-    setRows(await r.json());
-    setLoading(false);
+    try {
+      const r = await fetch("/api/callbacks");
+      setRows(await r.json());
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -63,20 +66,29 @@ export default function CallbacksPage() {
   );
 
   return (
-    <div className="p-4 sm:p-6 max-w-3xl">
+    <div className="p-4 sm:p-6 pb-24 md:pb-8 max-w-3xl">
       <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">Callbacks</h1>
       <p className="text-sm text-muted mt-1">
         Scheduled follow-ups, sorted by due time. Mark done when complete.
       </p>
 
       {loading ? (
-        <div className="mt-6 text-sm text-muted">Loading…</div>
+        <div className="mt-8 space-y-3">
+          <div className="w-24 h-4 bg-elevated rounded animate-pulse mb-4" />
+          {[...Array(3)].map((_, i) => (
+            <div key={i} className="card p-4 h-24 animate-pulse bg-elevated/50" />
+          ))}
+        </div>
       ) : rows.length === 0 ? (
-        <div className="mt-8 card p-12 text-center text-sm text-muted">
-          No callbacks scheduled. When you tag a call as "Callback", set a time and it'll appear here.
+        <div className="mt-12 card p-12 text-center text-sm text-muted flex flex-col items-center justify-center">
+          <div className="w-16 h-16 rounded-2xl bg-elevated grid place-items-center mb-4">
+            <CalendarClock size={28} className="text-muted/60" />
+          </div>
+          <p className="font-medium text-text text-base">No callbacks scheduled</p>
+          <p className="mt-1 max-w-sm mx-auto">When you tag a call as &ldquo;Callback&rdquo; in the disposition modal, set a time and it&apos;ll appear here.</p>
         </div>
       ) : (
-        <div className="mt-6 space-y-6">
+        <div className="mt-8 space-y-8">
           {overdue.length > 0 && (
             <Section title="Overdue" tone="danger" rows={overdue} now={now}
               onCall={(l) => startCall(l.phone, { leadId: l.id }).catch((e: Error) => alert(e.message))}
@@ -116,69 +128,80 @@ function Section({
 }) {
   return (
     <div>
-      <div className="flex items-center gap-2 mb-2">
+      <div className="flex items-center gap-2 mb-3 px-1">
         <h2
           className={cn(
-            "text-xs uppercase tracking-wider",
+            "text-[11px] uppercase tracking-[0.15em] font-medium",
             tone === "danger" ? "text-danger" : "text-muted",
           )}
         >
           {title}
         </h2>
-        <span className="text-xs text-muted">· {rows.length}</span>
+        <span className="text-[10px] bg-elevated px-1.5 py-0.5 rounded-full font-medium text-muted tabular-nums">
+          {rows.length}
+        </span>
       </div>
-      <div className="space-y-2">
+      <div className="space-y-3">
         {rows.map((l) => {
           const isOverdue = l.callbackAt && new Date(l.callbackAt).getTime() < now;
           return (
             <div
               key={l.id}
-              className="card p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4"
+              className="card p-4 flex flex-col sm:flex-row sm:items-center gap-4 transition-all duration-200 hover:border-muted/50 group"
             >
-              <div className="flex items-start gap-3 flex-1 min-w-0">
+              <div className="flex items-start gap-4 flex-1 min-w-0">
                 <div
                   className={cn(
-                    "w-10 h-10 grid place-items-center rounded-lg shrink-0",
-                    isOverdue ? "bg-danger/15 text-danger" : "bg-elevated text-muted",
+                    "w-12 h-12 grid place-items-center rounded-xl shrink-0 transition-colors",
+                    isOverdue
+                      ? "bg-danger/10 text-danger group-hover:bg-danger/15"
+                      : "bg-elevated text-muted group-hover:bg-accent/10 group-hover:text-accent",
                   )}
                 >
-                  <Clock size={16} />
+                  <Clock size={18} />
                 </div>
-                <div className="flex-1 min-w-0">
-                  <Link
-                    href={`/leads/${l.id}`}
-                    className="text-sm font-medium hover:underline break-words"
-                  >
-                    {l.name || fmtPhone(l.phone)}
-                  </Link>
-                  {l.company && (
-                    <span className="ml-2 text-xs text-muted">{l.company}</span>
-                  )}
-                  <div className="text-xs text-muted mt-0.5">
-                    {l.callbackAt && new Date(l.callbackAt).toLocaleString()} ·{" "}
-                    <span className={cn(isOverdue && "text-danger")}>
+                <div className="flex-1 min-w-0 py-0.5">
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={`/leads/${l.id}`}
+                      className="text-sm font-medium hover:text-accent transition-colors truncate"
+                    >
+                      {l.name || fmtPhone(l.phone)}
+                    </Link>
+                    {l.company && (
+                      <span className="text-[11px] text-muted truncate border-l border-border pl-2 py-0.5">
+                        {l.company}
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-xs text-muted mt-1 flex items-center gap-1.5">
+                    <span>{l.callbackAt && new Date(l.callbackAt).toLocaleString(undefined, {
+                      month: 'short', day: 'numeric', hour: 'numeric', minute: 'numeric'
+                    })}</span>
+                    <span>&middot;</span>
+                    <span className={cn("font-medium", isOverdue && "text-danger")}>
                       {l.callbackAt && relTime(l.callbackAt)}
                     </span>
                   </div>
                   {l.callbackNotes && (
-                    <p className="text-xs text-muted mt-1 italic whitespace-pre-wrap">
+                    <p className="text-xs text-muted mt-2 italic whitespace-pre-wrap bg-elevated/50 p-2 rounded-lg border border-border/50">
                       {l.callbackNotes}
                     </p>
                   )}
                 </div>
               </div>
-              <div className="flex items-center gap-2 sm:shrink-0">
+              <div className="flex items-center gap-2 sm:shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-border/50">
                 <button
                   disabled={!canCall}
                   onClick={() => onCall(l)}
-                  className="btn btn-primary text-xs disabled:opacity-40 flex-1 sm:flex-none"
+                  className="btn btn-primary text-xs py-2 disabled:opacity-40 flex-1 sm:flex-none"
                   title="Call now"
                 >
                   <Phone size={14} /> Call
                 </button>
                 <button
                   onClick={() => onDone(l.id)}
-                  className="btn btn-outline text-xs flex-1 sm:flex-none"
+                  className="btn btn-outline text-xs py-2 flex-1 sm:flex-none"
                   title="Mark done"
                 >
                   <Check size={14} /> Done
