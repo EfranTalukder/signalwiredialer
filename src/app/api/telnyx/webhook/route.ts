@@ -19,39 +19,87 @@ export async function POST(req: NextRequest) {
     switch (evt.event_type) {
       case "call.initiated": {
         if (!callControlId) break;
-        const existing = await db
-          .select()
-          .from(calls)
-          .where(eq(calls.telnyxCallControlId, callControlId))
-          .limit(1);
-        if (existing.length === 0) {
-          await db.insert(calls).values({
-            telnyxCallControlId: callControlId,
-            telnyxLegId: legId ?? null,
-            direction: p.direction === "incoming" ? "inbound" : "outbound",
-            fromNumber: String(p.from ?? ""),
-            toNumber: String(p.to ?? ""),
-            status: "initiated",
-          });
+
+        let isLegB = false;
+        let legAId: string | null = null;
+        if (p.client_state) {
+          try {
+            const state = JSON.parse(String(p.client_state));
+            if (state.isLegB) {
+              isLegB = true;
+              legAId = state.legA;
+            }
+          } catch (e) {}
+        }
+
+        // Only track Leg A in our database
+        if (!isLegB) {
+          const existing = await db
+            .select()
+            .from(calls)
+            .where(eq(calls.telnyxCallControlId, callControlId))
+            .limit(1);
+          if (existing.length === 0) {
+            await db.insert(calls).values({
+              telnyxCallControlId: callControlId,
+              telnyxLegId: legId ?? null,
+              direction: p.direction === "incoming" ? "inbound" : "outbound",
+              fromNumber: String(p.from ?? ""),
+              toNumber: String(p.to ?? ""),
+              status: "initiated",
+            });
+          }
+        }
+
+        // --- B2BUA Routing for WebRTC Outbound Calls ---
+        if (isLegB && legAId) {
+          // If this is Leg B initiating, bridge it to Leg A to pass early media (ringing)
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          await (telnyx().calls as any).bridge(callControlId, { call_control_id: legAId });
+        } else if (p.direction === "incoming" && String(p.from).includes("sip:")) {
+          // This is Leg A (WebRTC dialing out). Create Leg B (PSTN destination).
+          const fromNumber = String(p.from).replace("sip:", "").split("@")[0];
+          try {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            await (telnyx().calls as any).create({
+              connection_id: p.connection_id,
+              to: String(p.to),
+              from: fromNumber,
+              client_state: JSON.stringify({ legA: callControlId, isLegB: true }),
+            });
+          } catch (e) {
+            console.error("Failed to create Leg B", e);
+          }
         }
         break;
       }
 
       case "call.answered": {
         if (!callControlId) break;
-        await db
-          .update(calls)
-          .set({ status: "answered", answeredAt: new Date() })
-          .where(eq(calls.telnyxCallControlId, callControlId));
-        // Start recording every call: MP3, dual channels (per setup spec)
-        try {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          await (telnyx().calls as any).recordStart(callControlId, {
-            format: "mp3",
-            channels: "dual",
-          });
-        } catch (recErr) {
-          console.error("record.start failed", recErr);
+
+        let isLegB = false;
+        if (p.client_state) {
+          try {
+            const state = JSON.parse(String(p.client_state));
+            if (state.isLegB) isLegB = true;
+          } catch (e) {}
+        }
+
+        if (!isLegB) {
+          await db
+            .update(calls)
+            .set({ status: "answered", answeredAt: new Date() })
+            .where(eq(calls.telnyxCallControlId, callControlId));
+          // Start recording every call: MP3, dual channels (per setup spec)
+          try {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            await (telnyx().calls as any).recordStart(callControlId, {
+              format: "mp3",
+              channels: "dual",
+            });
+          } catch (recErr) {
+            console.error("record.start failed", recErr);
+          }
         }
         break;
       }
@@ -73,6 +121,17 @@ export async function POST(req: NextRequest) {
           .update(calls)
           .set({ status: "ended", endedAt: ended, durationSec: duration })
           .where(eq(calls.telnyxCallControlId, callControlId));
+
+        // Hang up the bridged leg if it exists
+        if (p.client_state) {
+          try {
+            const state = JSON.parse(String(p.client_state));
+            if (state.isLegB && state.legA) {
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              await (telnyx().calls as any).hangup(state.legA).catch(() => {});
+            }
+          } catch (e) {}
+        }
         break;
       }
 

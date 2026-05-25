@@ -147,7 +147,7 @@ export function TelnyxProvider({ children }: { children: React.ReactNode }) {
                                                                                            if (attempts >= 10) clearInterval(interval);
                                                                          }, 500);
                                                          }
-                                           } else if (state === "active") {
+                                           } else if (state === "active" || state === "early") {
                                                          updateActiveCall({ state: "active" });
                                                          if (call.remoteStream && audioRef.current) {
                                                                          audioRef.current.srcObject = call.remoteStream;
