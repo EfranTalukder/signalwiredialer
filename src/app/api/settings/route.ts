@@ -16,8 +16,12 @@ async function ensureSettings() {
 }
 
 export async function GET() {
-  const row = await ensureSettings();
-  return NextResponse.json({ recordCalls: row.recordCalls });
+  try {
+    const row = await ensureSettings();
+    return NextResponse.json({ recordCalls: row.recordCalls });
+  } catch (err: any) {
+    return NextResponse.json({ error: err.message }, { status: 500 });
+  }
 }
 
 export async function PATCH(req: Request) {
@@ -28,15 +32,19 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: "recordCalls must be a boolean" }, { status: 400 });
   }
 
-  // Upsert — creates the row if it doesn't exist yet, otherwise updates it.
-  await db
-    .insert(settings)
-    .values({ id: 1, recordCalls, updatedAt: new Date() })
-    .onConflictDoUpdate({
-      target: settings.id,
-      set: { recordCalls, updatedAt: new Date() },
-    });
+  try {
+    // Upsert — creates the row if it doesn't exist yet, otherwise updates it.
+    await db
+      .insert(settings)
+      .values({ id: 1, recordCalls, updatedAt: new Date() })
+      .onConflictDoUpdate({
+        target: settings.id,
+        set: { recordCalls, updatedAt: new Date() },
+      });
 
-  return NextResponse.json({ recordCalls });
+    return NextResponse.json({ recordCalls });
+  } catch (err: any) {
+    return NextResponse.json({ error: err.message }, { status: 500 });
+  }
 }
 

@@ -39,11 +39,16 @@ export default function SettingsPage() {
   const [recordCalls, setRecordCalls] = useState<boolean>(true);
 
   async function load() {
-    const r = await fetch("/api/numbers");
-    setNums(await r.json());
-    const s = await fetch("/api/settings");
-    const sData = await s.json();
-    setRecordCalls(sData.recordCalls ?? true);
+    try {
+      const ts = Date.now();
+      const r = await fetch(`/api/numbers?t=${ts}`, { cache: "no-store" });
+      setNums(await r.json());
+      const s = await fetch(`/api/settings?t=${ts}`, { cache: "no-store" });
+      const sData = await s.json();
+      setRecordCalls(sData.recordCalls ?? true);
+    } catch (e) {
+      console.error("Failed to load settings", e);
+    }
   }
   useEffect(() => {
     load();
@@ -129,11 +134,21 @@ export default function SettingsPage() {
             onToggle={async () => {
               const next = !recordCalls;
               setRecordCalls(next);
-              await fetch("/api/settings", {
-                method: "PATCH",
-                headers: { "content-type": "application/json" },
-                body: JSON.stringify({ recordCalls: next }),
-              });
+              try {
+                const res = await fetch("/api/settings", {
+                  method: "PATCH",
+                  headers: { "content-type": "application/json" },
+                  body: JSON.stringify({ recordCalls: next }),
+                });
+                if (!res.ok) {
+                  const data = await res.json();
+                  alert(`Failed to save: ${data.error || res.statusText}`);
+                  setRecordCalls(recordCalls); // revert
+                }
+              } catch (e: any) {
+                alert(`Error saving setting: ${e.message}`);
+                setRecordCalls(recordCalls); // revert
+              }
             }}
           />
         </div>
