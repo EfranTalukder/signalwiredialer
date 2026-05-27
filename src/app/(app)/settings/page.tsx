@@ -21,7 +21,7 @@ function Toggle({
       className={`toggle-track ${enabled ? "bg-accent" : "bg-border"}`}
     >
       <span
-        className={`toggle-thumb ${enabled ? "translate-x-5" : "translate-x-0.5"}`}
+        className={`toggle-thumb ${enabled ? "translate-x-[23px]" : "translate-x-[3px]"}`}
       />
     </button>
   );

@@ -26,10 +26,15 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: "recordCalls must be a boolean" }, { status: 400 });
   }
 
+  // Upsert — creates the row if it doesn't exist yet, otherwise updates it.
   await db
-    .update(settings)
-    .set({ recordCalls, updatedAt: new Date() })
-    .where(eq(settings.id, 1));
+    .insert(settings)
+    .values({ id: 1, recordCalls, updatedAt: new Date() })
+    .onConflictDoUpdate({
+      target: settings.id,
+      set: { recordCalls, updatedAt: new Date() },
+    });
 
   return NextResponse.json({ recordCalls });
 }
+
