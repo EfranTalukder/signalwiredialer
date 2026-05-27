@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/db";
-import { calls, recordings } from "@/db/schema";
+import { calls, recordings, settings } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { telnyx, type TelnyxWebhookPayload } from "@/lib/telnyx-server";
 
@@ -90,15 +90,19 @@ export async function POST(req: NextRequest) {
             .update(calls)
             .set({ status: "answered", answeredAt: new Date() })
             .where(eq(calls.telnyxCallControlId, callControlId));
-          // Start recording every call: MP3, dual channels (per setup spec)
-          try {
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            await (telnyx().calls as any).recordStart(callControlId, {
-              format: "mp3",
-              channels: "dual",
-            });
-          } catch (recErr) {
-            console.error("record.start failed", recErr);
+          // Start recording only if the user has recording enabled in Settings
+          const settingsRows = await db.select().from(settings).where(eq(settings.id, 1)).limit(1);
+          const recordCalls = settingsRows.length === 0 ? true : settingsRows[0].recordCalls;
+          if (recordCalls) {
+            try {
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              await (telnyx().calls as any).recordStart(callControlId, {
+                format: "mp3",
+                channels: "dual",
+              });
+            } catch (recErr) {
+              console.error("record.start failed", recErr);
+            }
           }
         }
         break;

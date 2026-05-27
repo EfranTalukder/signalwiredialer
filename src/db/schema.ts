@@ -71,9 +71,17 @@ export const recordings = pgTable("recordings", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+// Singleton settings row (id = 1 always). Upserted on first access.
+export const settings = pgTable("settings", {
+  id: integer("id").primaryKey().default(1),
+  recordCalls: boolean("record_calls").notNull().default(true),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 export type Lead = typeof leads.$inferSelect;
 export type NewLead = typeof leads.$inferInsert;
 export type Call = typeof calls.$inferSelect;
 export type Recording = typeof recordings.$inferSelect;
 export type CustomColumn = typeof customColumns.$inferSelect;
 export type PhoneNumber = typeof numbers.$inferSelect;
+export type Settings = typeof settings.$inferSelect;

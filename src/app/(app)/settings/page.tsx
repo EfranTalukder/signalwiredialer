@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Moon, Sun, Trash2 } from "lucide-react";
+import { Moon, Sun, Trash2, Mic } from "lucide-react";
 import { fmtPhone } from "@/lib/utils";
 import { useTelnyxStore, type RotationMode } from "@/lib/telnyx-store";
 import { useTheme } from "@/components/ThemeProvider";
@@ -36,10 +36,14 @@ export default function SettingsPage() {
   const pickFromPerCall = useTelnyxStore((s) => s.pickFromPerCall);
   const setPickFromPerCall = useTelnyxStore((s) => s.setPickFromPerCall);
   const { theme, toggle: toggleTheme } = useTheme();
+  const [recordCalls, setRecordCalls] = useState<boolean>(true);
 
   async function load() {
     const r = await fetch("/api/numbers");
     setNums(await r.json());
+    const s = await fetch("/api/settings");
+    const sData = await s.json();
+    setRecordCalls(sData.recordCalls ?? true);
   }
   useEffect(() => {
     load();
@@ -98,6 +102,40 @@ export default function SettingsPage() {
             </div>
           </div>
           <Toggle enabled={theme === "light"} onToggle={toggleTheme} />
+        </div>
+      </section>
+
+      {/* ── Call Recording ─── */}
+      <section className="mt-10">
+        <h2 className="text-[11px] uppercase tracking-[0.15em] text-muted font-medium">Call Recording</h2>
+        <p className="text-xs text-muted mt-1">
+          When enabled, Telnyx records every call you make. Turn off to stop recording — takes effect on the next call.
+        </p>
+
+        <div className="mt-4 card p-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-elevated grid place-items-center">
+              <Mic size={16} className="text-accent" />
+            </div>
+            <div>
+              <div className="text-sm font-medium">Record calls via Telnyx</div>
+              <div className="text-xs text-muted mt-0.5">
+                {recordCalls ? "On — all calls are being recorded" : "Off — calls will not be recorded"}
+              </div>
+            </div>
+          </div>
+          <Toggle
+            enabled={recordCalls}
+            onToggle={async () => {
+              const next = !recordCalls;
+              setRecordCalls(next);
+              await fetch("/api/settings", {
+                method: "PATCH",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ recordCalls: next }),
+              });
+            }}
+          />
         </div>
       </section>
 
