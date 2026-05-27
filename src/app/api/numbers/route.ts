@@ -4,6 +4,7 @@ import { numbers } from "@/db/schema";
 import { eq } from "drizzle-orm";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   const all = await db.select().from(numbers).orderBy(numbers.id);

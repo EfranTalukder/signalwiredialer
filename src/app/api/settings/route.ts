@@ -3,6 +3,8 @@ import { db } from "@/db";
 import { settings } from "@/db/schema";
 import { eq } from "drizzle-orm";
 
+export const dynamic = "force-dynamic";
+
 // Ensure a settings row always exists (id = 1 is the singleton)
 async function ensureSettings() {
   const rows = await db.select().from(settings).where(eq(settings.id, 1));
