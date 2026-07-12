@@ -1,12 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { RestClient } from "@signalwire/compatibility-api";
 import { db } from "@/db";
 import { calls, recordings, settings } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { lamlResponse, xmlEscape } from "@/lib/signalwire-server";
 
 export const runtime = "nodejs";
-
-const { VoiceResponse } = RestClient.LaML;
 
 // Must match the delimiter used in SignalWireProvider.tsx when it dials
 // "sip:{destination}~{callerId}@domain" — this webhook splits on it to
@@ -57,7 +55,7 @@ export async function POST(req: NextRequest) {
           format: "mp3",
         });
       }
-      return xml(new VoiceResponse().toString());
+      return xml(lamlResponse());
     }
 
     // 2. The <Dial> "action" callback (fires once the dialed leg ends).
@@ -80,10 +78,10 @@ export async function POST(req: NextRequest) {
               : row?.answeredAt,
         })
         .where(eq(calls.signalwireCallSid, callSid));
-      return xml(new VoiceResponse().toString());
+      return xml(lamlResponse());
     }
 
-    if (!callSid) return xml(new VoiceResponse().toString());
+    if (!callSid) return xml(lamlResponse());
 
     const to = p.To ?? "";
     const from = p.From ?? "";
@@ -124,22 +122,21 @@ export async function POST(req: NextRequest) {
       const settingsRows = await db.select().from(settings).where(eq(settings.id, 1)).limit(1);
       const recordCalls = settingsRows.length === 0 ? true : settingsRows[0].recordCalls;
 
-      const response = new VoiceResponse();
-      const dial = response.dial({
-        callerId: callerId || undefined,
-        action: webhookUrl,
-        method: "POST",
-        ...(recordCalls && webhookUrl
-          ? {
-              record: "record-from-answer-dual" as const,
-              recordingStatusCallback: webhookUrl,
-              recordingStatusCallbackMethod: "POST",
-            }
-          : {}),
-      });
-      dial.number(destination);
+      const attrs = [
+        callerId ? `callerId="${xmlEscape(callerId)}"` : "",
+        webhookUrl ? `action="${xmlEscape(webhookUrl)}" method="POST"` : "",
+        recordCalls && webhookUrl
+          ? `record="record-from-answer-dual" recordingStatusCallback="${xmlEscape(webhookUrl)}" recordingStatusCallbackMethod="POST"`
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
 
-      return xml(response.toString());
+      return xml(
+        lamlResponse(
+          `<Dial ${attrs}><Number>${xmlEscape(destination)}</Number></Dial>`,
+        ),
+      );
     }
 
     // 4. Inbound PSTN call to one of our numbers — ring the browser SIP endpoint.
@@ -153,19 +150,21 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const sipUsername = process.env.SIGNALWIRE_SIP_USERNAME;
     const sipDomain = process.env.SIGNALWIRE_SIP_DOMAIN;
-    const response = new VoiceResponse();
-    if (sipUsername && sipDomain) {
-      const dial = response.dial({ action: webhookUrl, method: "POST" });
-      dial.sip(`sip:${sipUsername}@${sipDomain}`);
-    } else {
-      response.reject();
+    if (sipUser && sipDomain) {
+      const action = webhookUrl
+        ? ` action="${xmlEscape(webhookUrl)}" method="POST"`
+        : "";
+      return xml(
+        lamlResponse(
+          `<Dial${action}><Sip>sip:${xmlEscape(sipUser)}@${xmlEscape(sipDomain)}</Sip></Dial>`,
+        ),
+      );
     }
-    return xml(response.toString());
+    return xml(lamlResponse(`<Reject/>`));
   } catch (err) {
     console.error("signalwire webhook error", err);
-    return xml(new VoiceResponse().toString());
+    return xml(lamlResponse());
   }
 }
 

@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/db";
 import { recordings } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { signalwire, spaceHost, basicAuthHeader } from "@/lib/signalwire-server";
+import { spaceHost, basicAuthHeader, lamlGet } from "@/lib/signalwire-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -48,11 +48,15 @@ export async function GET(
 
   if (row.signalwireRecordingSid) {
     try {
-      const rec = await signalwire().recordings(row.signalwireRecordingSid).fetch();
-      const path = rec.uri.replace(/\.json$/, "");
-      const mediaUrl = `https://${spaceHost()}${path}.mp3`;
-      const proxied = await proxyAudio(mediaUrl);
-      if (proxied) return proxied;
+      const res = await lamlGet(`/Recordings/${row.signalwireRecordingSid}.json`);
+      if (res.ok) {
+        const rec = (await res.json()) as { uri?: string };
+        if (rec.uri) {
+          const path = rec.uri.replace(/\.json$/, "");
+          const proxied = await proxyAudio(`https://${spaceHost()}${path}.mp3`);
+          if (proxied) return proxied;
+        }
+      }
     } catch (err) {
       console.error("recordings fetch failed", id, err);
     }
