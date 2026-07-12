@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { useTelnyxStore } from "@/lib/telnyx-store";
+import { useSignalWireStore } from "@/lib/signalwire-store";
 import { cn, fmtPhone } from "@/lib/utils";
 
 export default function NumberPicker() {
-  const { numbers, selectedFromNumber, setSelectedFromNumber } = useTelnyxStore();
+  const { numbers, selectedFromNumber, setSelectedFromNumber } = useSignalWireStore();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {

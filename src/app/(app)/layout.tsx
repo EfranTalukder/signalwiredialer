@@ -1,7 +1,7 @@
 import Nav from "@/components/Nav";
 import MobileNav from "@/components/MobileNav";
 import MobileHeader from "@/components/MobileHeader";
-import { TelnyxProvider } from "@/components/TelnyxProvider";
+import { SignalWireProvider } from "@/components/SignalWireProvider";
 import CallOverlay from "@/components/CallOverlay";
 import DispositionModal from "@/components/DispositionModal";
 import PowerDialerBanner from "@/components/PowerDialerBanner";
@@ -10,7 +10,7 @@ import QuickCallFAB from "@/components/QuickCallFAB";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <TelnyxProvider>
+    <SignalWireProvider>
       <div className="min-h-screen flex">
         <Nav />
         <div className="flex-1 min-w-0 flex flex-col">
@@ -24,6 +24,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <QuickCallFAB />
         <MobileNav />
       </div>
-    </TelnyxProvider>
+    </SignalWireProvider>
   );
 }

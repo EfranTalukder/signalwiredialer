@@ -12,7 +12,7 @@ import {
   Settings2,
   Users,
 } from "lucide-react";
-import { useTelnyxStore } from "@/lib/telnyx-store";
+import { useSignalWireStore } from "@/lib/signalwire-store";
 import { cn } from "@/lib/utils";
 
 export const NAV_ITEMS = [
@@ -63,9 +63,9 @@ export function useCallbackBadge() {
 
 export default function Nav() {
   const pathname = usePathname();
-  const ready = useTelnyxStore((s) => s.ready);
-  const registering = useTelnyxStore((s) => s.registering);
-  const err = useTelnyxStore((s) => s.registrationError);
+  const ready = useSignalWireStore((s) => s.ready);
+  const registering = useSignalWireStore((s) => s.registering);
+  const err = useSignalWireStore((s) => s.registrationError);
   const callbackBadge = useCallbackBadge();
 
   return (

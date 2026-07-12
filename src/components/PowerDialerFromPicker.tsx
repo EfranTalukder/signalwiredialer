@@ -2,19 +2,19 @@
 
 import { useEffect, useState } from "react";
 import { Phone, X } from "lucide-react";
-import { useTelnyxStore } from "@/lib/telnyx-store";
-import { useTelnyx } from "./TelnyxProvider";
+import { useSignalWireStore } from "@/lib/signalwire-store";
+import { useSignalWire } from "./SignalWireProvider";
 import { cn, fmtPhone } from "@/lib/utils";
 
 export default function PowerDialerFromPicker() {
-  const pending = useTelnyxStore((s) => s.pendingNextCall);
-  const setPending = useTelnyxStore((s) => s.setPendingNextCall);
-  const cancelPower = useTelnyxStore((s) => s.cancelPowerDialer);
-  const numbers = useTelnyxStore((s) => s.numbers);
-  const selectedFromNumber = useTelnyxStore((s) => s.selectedFromNumber);
-  const setSelectedFromNumber = useTelnyxStore((s) => s.setSelectedFromNumber);
-  const powerDialer = useTelnyxStore((s) => s.powerDialer);
-  const { startCall } = useTelnyx();
+  const pending = useSignalWireStore((s) => s.pendingNextCall);
+  const setPending = useSignalWireStore((s) => s.setPendingNextCall);
+  const cancelPower = useSignalWireStore((s) => s.cancelPowerDialer);
+  const numbers = useSignalWireStore((s) => s.numbers);
+  const selectedFromNumber = useSignalWireStore((s) => s.selectedFromNumber);
+  const setSelectedFromNumber = useSignalWireStore((s) => s.setSelectedFromNumber);
+  const powerDialer = useSignalWireStore((s) => s.powerDialer);
+  const { startCall } = useSignalWire();
 
   const [choice, setChoice] = useState<string | null>(null);
   const [calling, setCalling] = useState(false);

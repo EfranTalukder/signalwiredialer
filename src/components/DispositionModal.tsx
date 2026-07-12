@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Check, X } from "lucide-react";
-import { useTelnyxStore } from "@/lib/telnyx-store";
-import { useTelnyx } from "./TelnyxProvider";
+import { useSignalWireStore } from "@/lib/signalwire-store";
+import { useSignalWire } from "./SignalWireProvider";
 import { fmtPhone } from "@/lib/utils";
 
 function toLocalInput(d: Date) {
@@ -60,13 +60,13 @@ const PRESETS = [
 ];
 
 export default function DispositionModal() {
-  const pending = useTelnyxStore((s) => s.pendingDisposition);
-  const setPending = useTelnyxStore((s) => s.setPendingDisposition);
-  const powerDialer = useTelnyxStore((s) => s.powerDialer);
-  const advancePower = useTelnyxStore((s) => s.advancePowerDialer);
-  const pickFromPerCall = useTelnyxStore((s) => s.pickFromPerCall);
-  const setPendingNextCall = useTelnyxStore((s) => s.setPendingNextCall);
-  const { startCall } = useTelnyx();
+  const pending = useSignalWireStore((s) => s.pendingDisposition);
+  const setPending = useSignalWireStore((s) => s.setPendingDisposition);
+  const powerDialer = useSignalWireStore((s) => s.powerDialer);
+  const advancePower = useSignalWireStore((s) => s.advancePowerDialer);
+  const pickFromPerCall = useSignalWireStore((s) => s.pickFromPerCall);
+  const setPendingNextCall = useSignalWireStore((s) => s.setPendingNextCall);
+  const { startCall } = useSignalWire();
 
   const [disp, setDisp] = useState<string>("");
   const [notes, setNotes] = useState<string>("");

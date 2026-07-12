@@ -4,7 +4,7 @@ import { jwtVerify } from "jose";
 
 const COOKIE_NAME = "pd_session";
 
-const PUBLIC_PATHS = ["/login", "/api/auth/login", "/api/telnyx/webhook"];
+const PUBLIC_PATHS = ["/login", "/api/auth/login", "/api/signalwire/webhook"];
 
 function isPublic(pathname: string) {
   return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"));

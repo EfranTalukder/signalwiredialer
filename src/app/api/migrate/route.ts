@@ -55,8 +55,8 @@ export async function GET() {
               await sql`
                     CREATE TABLE IF NOT EXISTS calls (
                             id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-                                    telnyx_call_control_id TEXT UNIQUE,
-                                            telnyx_leg_id TEXT,
+                                    signalwire_call_sid TEXT UNIQUE,
+                                            signalwire_leg_sid TEXT,
                                                     direction TEXT NOT NULL,
                                                             from_number TEXT NOT NULL,
                                                                     to_number TEXT NOT NULL,
@@ -74,7 +74,7 @@ export async function GET() {
                     CREATE TABLE IF NOT EXISTS recordings (
                             id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
                                     call_id UUID REFERENCES calls(id) ON DELETE CASCADE,
-                                            telnyx_recording_id TEXT UNIQUE,
+                                            signalwire_recording_sid TEXT UNIQUE,
                                                     url TEXT,
                                                             duration_sec INTEGER,
                                                                     format TEXT DEFAULT 'mp3',

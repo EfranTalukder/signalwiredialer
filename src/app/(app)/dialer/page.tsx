@@ -2,20 +2,20 @@
 
 import { useState } from "react";
 import { Phone } from "lucide-react";
-import { useTelnyx } from "@/components/TelnyxProvider";
+import { useSignalWire } from "@/components/SignalWireProvider";
 import Dialpad from "@/components/Dialpad";
 import NumberPicker from "@/components/NumberPicker";
 import TodayStats from "@/components/TodayStats";
 import CallHistorySuggestions from "@/components/CallHistorySuggestions";
-import { useTelnyxStore } from "@/lib/telnyx-store";
+import { useSignalWireStore } from "@/lib/signalwire-store";
 import { fmtPhone, toE164 } from "@/lib/utils";
 
 export default function DialerPage() {
   const [dest, setDest] = useState("");
-  const { startCall } = useTelnyx();
-  const ready = useTelnyxStore((s) => s.ready);
-  const active = useTelnyxStore((s) => s.activeCall);
-  const err = useTelnyxStore((s) => s.registrationError);
+  const { startCall } = useSignalWire();
+  const ready = useSignalWireStore((s) => s.ready);
+  const active = useSignalWireStore((s) => s.activeCall);
+  const err = useSignalWireStore((s) => s.registrationError);
 
   async function call() {
     if (!dest) return;
@@ -35,7 +35,7 @@ export default function DialerPage() {
 
       {err && (
         <div className="mt-4 card p-3 text-sm text-danger border-danger/30">
-          Telnyx registration failed: {err}
+          SignalWire registration failed: {err}
         </div>
       )}
 

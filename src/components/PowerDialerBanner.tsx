@@ -1,11 +1,11 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useTelnyxStore } from "@/lib/telnyx-store";
+import { useSignalWireStore } from "@/lib/signalwire-store";
 
 export default function PowerDialerBanner() {
-  const pd = useTelnyxStore((s) => s.powerDialer);
-  const cancel = useTelnyxStore((s) => s.cancelPowerDialer);
+  const pd = useSignalWireStore((s) => s.powerDialer);
+  const cancel = useSignalWireStore((s) => s.cancelPowerDialer);
 
   if (!pd) return null;
   const current = pd.leads[pd.currentIndex];

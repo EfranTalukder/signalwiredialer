@@ -13,8 +13,8 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
-import { useTelnyx } from "./TelnyxProvider";
-import { useTelnyxStore } from "@/lib/telnyx-store";
+import { useSignalWire } from "./SignalWireProvider";
+import { useSignalWireStore } from "@/lib/signalwire-store";
 import { cn, fmtDuration, fmtPhone } from "@/lib/utils";
 
 /* ── DTMF tone generator using Web Audio API ─── */
@@ -63,10 +63,10 @@ const DTMF_KEYS = [
 ];
 
 export default function CallOverlay() {
-  const call = useTelnyxStore((s) => s.activeCall);
-  const speakerOn = useTelnyxStore((s) => s.speakerOn);
-  const setSpeakerOn = useTelnyxStore((s) => s.setSpeakerOn);
-  const { hangup, toggleMute, toggleHold, answer, sendDTMF, audioRef } = useTelnyx();
+  const call = useSignalWireStore((s) => s.activeCall);
+  const speakerOn = useSignalWireStore((s) => s.speakerOn);
+  const setSpeakerOn = useSignalWireStore((s) => s.setSpeakerOn);
+  const { hangup, toggleMute, toggleHold, answer, sendDTMF, audioRef } = useSignalWire();
   const [now, setNow] = useState(Date.now());
   const [showKeypad, setShowKeypad] = useState(false);
   const [dtmfDigits, setDtmfDigits] = useState("");

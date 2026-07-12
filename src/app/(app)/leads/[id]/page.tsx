@@ -11,8 +11,8 @@ import {
   PhoneIncoming,
   Trash2,
 } from "lucide-react";
-import { useTelnyx } from "@/components/TelnyxProvider";
-import { useTelnyxStore } from "@/lib/telnyx-store";
+import { useSignalWire } from "@/components/SignalWireProvider";
+import { useSignalWireStore } from "@/lib/signalwire-store";
 import { fmtDuration, fmtPhone } from "@/lib/utils";
 
 type Lead = {
@@ -58,9 +58,9 @@ export default function LeadDetailPage() {
   const [calls, setCalls] = useState<CallRow[]>([]);
   const [cols, setCols] = useState<CustomColumn[]>([]);
   const [saving, setSaving] = useState(false);
-  const ready = useTelnyxStore((s) => s.ready);
-  const activeCall = useTelnyxStore((s) => s.activeCall);
-  const { startCall } = useTelnyx();
+  const ready = useSignalWireStore((s) => s.ready);
+  const activeCall = useSignalWireStore((s) => s.activeCall);
+  const { startCall } = useSignalWire();
 
   const load = useCallback(async () => {
     const r = await fetch(`/api/leads/${id}`);

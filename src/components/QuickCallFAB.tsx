@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Phone, X } from "lucide-react";
-import { useTelnyx } from "./TelnyxProvider";
-import { useTelnyxStore } from "@/lib/telnyx-store";
+import { useSignalWire } from "./SignalWireProvider";
+import { useSignalWireStore } from "@/lib/signalwire-store";
 import Dialpad from "./Dialpad";
 import NumberPicker from "./NumberPicker";
 import CallHistorySuggestions from "./CallHistorySuggestions";
@@ -12,10 +12,10 @@ import { fmtPhone, toE164 } from "@/lib/utils";
 export default function QuickCallFAB() {
   const [open, setOpen] = useState(false);
   const [dest, setDest] = useState("");
-  const ready = useTelnyxStore((s) => s.ready);
-  const activeCall = useTelnyxStore((s) => s.activeCall);
-  const pending = useTelnyxStore((s) => s.pendingDisposition);
-  const { startCall } = useTelnyx();
+  const ready = useSignalWireStore((s) => s.ready);
+  const activeCall = useSignalWireStore((s) => s.activeCall);
+  const pending = useSignalWireStore((s) => s.pendingDisposition);
+  const { startCall } = useSignalWire();
   const popoverRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {

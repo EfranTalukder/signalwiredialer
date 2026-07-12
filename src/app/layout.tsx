@@ -4,7 +4,7 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 
 export const metadata: Metadata = {
   title: "Dialer Pro",
-  description: "Cold-calling dialer powered by Telnyx",
+  description: "Cold-calling dialer powered by SignalWire",
   manifest: "/manifest.json",
   applicationName: "Dialer Pro",
   appleWebApp: {

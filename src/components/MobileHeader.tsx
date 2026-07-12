@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { LogOut, Settings } from "lucide-react";
-import { useTelnyxStore } from "@/lib/telnyx-store";
+import { useSignalWireStore } from "@/lib/signalwire-store";
 import { cn } from "@/lib/utils";
 
 export default function MobileHeader() {
-  const ready = useTelnyxStore((s) => s.ready);
-  const registering = useTelnyxStore((s) => s.registering);
+  const ready = useSignalWireStore((s) => s.ready);
+  const registering = useSignalWireStore((s) => s.registering);
 
   return (
     <header

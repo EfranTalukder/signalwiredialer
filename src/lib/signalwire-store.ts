@@ -133,7 +133,7 @@ export function pickRotatedNumber(
   return numbers[idx].e164;
 }
 
-export const useTelnyxStore = create<Store>((set, get) => ({
+export const useSignalWireStore = create<Store>((set, get) => ({
   ready: false,
   registering: false,
   registrationError: null,

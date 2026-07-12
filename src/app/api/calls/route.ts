@@ -1,21 +1,44 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/db";
 import { calls, recordings } from "@/db/schema";
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, gte, sql } from "drizzle-orm";
 
 export const runtime = "nodejs";
 
 export async function GET(req: NextRequest) {
-    const callControlId = req.nextUrl.searchParams.get("callControlId");
+    const callSid = req.nextUrl.searchParams.get("callSid");
+    const fromNumber = req.nextUrl.searchParams.get("fromNumber");
+    const toNumber = req.nextUrl.searchParams.get("toNumber");
+    const recent = req.nextUrl.searchParams.get("recent");
 
-  // Lookup by callControlId — used by TelnyxProvider to find the webhook-created row
-  if (callControlId) {
+  // Lookup by callSid — used once SignalWireProvider learns the webhook-assigned CallSid
+  if (callSid) {
         const rows = await db
           .select()
           .from(calls)
-          .where(eq(calls.telnyxCallControlId, callControlId))
+          .where(eq(calls.signalwireCallSid, callSid))
           .limit(1);
         return NextResponse.json(rows);
+  }
+
+  // Lookup by from/to within the last 2 minutes — used by SignalWireProvider right
+  // after dialing to find the row the webhook just created (it doesn't know the
+  // CallSid yet, since that's assigned server-side once the call reaches SignalWire).
+  if (recent && fromNumber && toNumber) {
+        const since = new Date(Date.now() - 2 * 60 * 1000);
+        const [row] = await db
+          .select()
+          .from(calls)
+          .where(
+                and(
+                        eq(calls.fromNumber, fromNumber),
+                        eq(calls.toNumber, toNumber),
+                        gte(calls.startedAt, since),
+                ),
+          )
+          .orderBy(desc(calls.startedAt))
+          .limit(1);
+        return NextResponse.json(row ?? null);
   }
 
   const rows = await db
@@ -36,8 +59,8 @@ export async function POST(req: NextRequest) {
     const [row] = await db
       .insert(calls)
       .values({
-              telnyxCallControlId: body.telnyxCallControlId ?? null,
-              telnyxLegId: body.telnyxLegId ?? null,
+              signalwireCallSid: body.signalwireCallSid ?? null,
+              signalwireLegSid: body.signalwireLegSid ?? null,
               direction: body.direction ?? "outbound",
               fromNumber: String(body.fromNumber ?? ""),
               toNumber: String(body.toNumber ?? ""),

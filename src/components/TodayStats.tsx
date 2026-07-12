@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useTelnyxStore } from "@/lib/telnyx-store";
+import { useSignalWireStore } from "@/lib/signalwire-store";
 import { fmtDuration } from "@/lib/utils";
 
 type Stats = {
@@ -18,8 +18,8 @@ type Stats = {
 
 export default function TodayStats() {
   const [s, setS] = useState<Stats | null>(null);
-  const pending = useTelnyxStore((s) => s.pendingDisposition);
-  const active = useTelnyxStore((s) => s.activeCall);
+  const pending = useSignalWireStore((s) => s.pendingDisposition);
+  const active = useSignalWireStore((s) => s.activeCall);
 
   useEffect(() => {
     let alive = true;

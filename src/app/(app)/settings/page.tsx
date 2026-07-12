@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Moon, Sun, Trash2, Mic } from "lucide-react";
 import { fmtPhone } from "@/lib/utils";
-import { useTelnyxStore, type RotationMode } from "@/lib/telnyx-store";
+import { useSignalWireStore, type RotationMode } from "@/lib/signalwire-store";
 import { useTheme } from "@/components/ThemeProvider";
 
 type Num = { id: number; e164: string; label: string | null };
@@ -31,10 +31,10 @@ export default function SettingsPage() {
   const [nums, setNums] = useState<Num[]>([]);
   const [e164, setE164] = useState("");
   const [label, setLabel] = useState("");
-  const autoRotation = useTelnyxStore((s) => s.autoRotation);
-  const setAutoRotation = useTelnyxStore((s) => s.setAutoRotation);
-  const pickFromPerCall = useTelnyxStore((s) => s.pickFromPerCall);
-  const setPickFromPerCall = useTelnyxStore((s) => s.setPickFromPerCall);
+  const autoRotation = useSignalWireStore((s) => s.autoRotation);
+  const setAutoRotation = useSignalWireStore((s) => s.setAutoRotation);
+  const pickFromPerCall = useSignalWireStore((s) => s.pickFromPerCall);
+  const setPickFromPerCall = useSignalWireStore((s) => s.setPickFromPerCall);
   const { theme, toggle: toggleTheme } = useTheme();
   const [recordCalls, setRecordCalls] = useState<boolean>(true);
 
@@ -114,7 +114,7 @@ export default function SettingsPage() {
       <section className="mt-10">
         <h2 className="text-[11px] uppercase tracking-[0.15em] text-muted font-medium">Call Recording</h2>
         <p className="text-xs text-muted mt-1">
-          When enabled, Telnyx records every call you make. Turn off to stop recording — takes effect on the next call.
+          When enabled, SignalWire records every call you make. Turn off to stop recording — takes effect on the next call.
         </p>
 
         <div className="mt-4 card p-4 flex items-center justify-between">
@@ -123,7 +123,7 @@ export default function SettingsPage() {
               <Mic size={16} className="text-accent" />
             </div>
             <div>
-              <div className="text-sm font-medium">Record calls via Telnyx</div>
+              <div className="text-sm font-medium">Record calls via SignalWire</div>
               <div className="text-xs text-muted mt-0.5">
                 {recordCalls ? "On — all calls are being recorded" : "Off — calls will not be recorded"}
               </div>
@@ -154,11 +154,11 @@ export default function SettingsPage() {
         </div>
       </section>
 
-      {/* ── Telnyx Numbers ─── */}
+      {/* ── SignalWire Numbers ─── */}
       <section className="mt-10">
-        <h2 className="text-[11px] uppercase tracking-[0.15em] text-muted font-medium">Your Telnyx Numbers</h2>
+        <h2 className="text-[11px] uppercase tracking-[0.15em] text-muted font-medium">Your SignalWire Numbers</h2>
         <p className="text-xs text-muted mt-1">
-          Add every DID you&apos;ve assigned to your Credential Connection in Telnyx. These show up in the dialer&apos;s &ldquo;From&rdquo; picker.
+          Add every DID you own in SignalWire, in E.164 format. Each one needs to be added as a verified Caller ID (or purchased) in your SignalWire project to be usable as a &ldquo;From&rdquo; number. These show up in the dialer&apos;s &ldquo;From&rdquo; picker.
         </p>
 
         <div className="mt-4 card divide-y divide-border">
@@ -272,10 +272,10 @@ export default function SettingsPage() {
       <section className="mt-10">
         <h2 className="text-[11px] uppercase tracking-[0.15em] text-muted font-medium">Webhook URL</h2>
         <p className="text-xs text-muted mt-1">
-          Paste this into the Telnyx Mission Control Portal &rarr; Call Control Application &rarr; Webhook URL.
+          Paste this into your SignalWire SIP Endpoint (and each Phone Number) &rarr; Calling &rarr; Handle Calls Using: LaML Webhooks.
         </p>
         <code className="mt-2 block bg-elevated border border-border rounded-xl px-3 py-2.5 text-sm font-mono select-all">
-          {typeof window !== "undefined" ? `${window.location.origin}/api/telnyx/webhook` : "/api/telnyx/webhook"}
+          {typeof window !== "undefined" ? `${window.location.origin}/api/signalwire/webhook` : "/api/signalwire/webhook"}
         </code>
       </section>
     </div>

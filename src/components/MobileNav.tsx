@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LayoutDashboard, Phone, Users, Clock, AudioLines } from "lucide-react";
 import { useCallbackBadge } from "./Nav";
-import { useTelnyxStore } from "@/lib/telnyx-store";
+import { useSignalWireStore } from "@/lib/signalwire-store";
 import { cn } from "@/lib/utils";
 
 const MOBILE_ITEMS = [
@@ -18,7 +18,7 @@ const MOBILE_ITEMS = [
 export default function MobileNav() {
   const pathname = usePathname();
   const cb = useCallbackBadge();
-  const activeCall = useTelnyxStore((s) => s.activeCall);
+  const activeCall = useSignalWireStore((s) => s.activeCall);
 
   return (
     <nav

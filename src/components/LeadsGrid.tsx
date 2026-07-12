@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ExternalLink, Phone, Play, Plus, Upload, X } from "lucide-react";
-import { useTelnyx } from "./TelnyxProvider";
-import { useTelnyxStore } from "@/lib/telnyx-store";
+import { useSignalWire } from "./SignalWireProvider";
+import { useSignalWireStore } from "@/lib/signalwire-store";
 import { cn, fmtPhone } from "@/lib/utils";
 
 type Lead = {
@@ -43,12 +43,12 @@ export default function LeadsGrid() {
   const [adding, setAdding] = useState(false);
   const [addingCol, setAddingCol] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const ready = useTelnyxStore((s) => s.ready);
-  const activeCall = useTelnyxStore((s) => s.activeCall);
-  const startPower = useTelnyxStore((s) => s.startPowerDialer);
-  const pickFromPerCall = useTelnyxStore((s) => s.pickFromPerCall);
-  const setPendingNextCall = useTelnyxStore((s) => s.setPendingNextCall);
-  const { startCall } = useTelnyx();
+  const ready = useSignalWireStore((s) => s.ready);
+  const activeCall = useSignalWireStore((s) => s.activeCall);
+  const startPower = useSignalWireStore((s) => s.startPowerDialer);
+  const pickFromPerCall = useSignalWireStore((s) => s.pickFromPerCall);
+  const setPendingNextCall = useSignalWireStore((s) => s.setPendingNextCall);
+  const { startCall } = useSignalWire();
 
   function toggleSelected(id: string) {
     setSelected((cur) => {

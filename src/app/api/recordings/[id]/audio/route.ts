@@ -2,16 +2,28 @@ import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/db";
 import { recordings } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { telnyx } from "@/lib/telnyx-server";
+import { signalwire, spaceHost, basicAuthHeader } from "@/lib/signalwire-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-type RecordingRetrieveData = {
-  data?: {
-    download_urls?: { mp3?: string; wav?: string };
-  };
-};
+function withExtension(url: string) {
+  return /\.(mp3|wav)$/i.test(url) ? url : `${url}.mp3`;
+}
+
+async function proxyAudio(url: string) {
+  const res = await fetch(url, {
+    headers: { Authorization: basicAuthHeader() },
+  });
+  if (!res.ok || !res.body) return null;
+  return new NextResponse(res.body, {
+    status: 200,
+    headers: {
+      "content-type": res.headers.get("content-type") ?? "audio/mpeg",
+      "cache-control": "private, max-age=3600",
+    },
+  });
+}
 
 export async function GET(
   _req: NextRequest,
@@ -29,28 +41,22 @@ export async function GET(
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
 
-  const cachedUrl = row.url ?? null;
+  if (row.url) {
+    const proxied = await proxyAudio(withExtension(row.url));
+    if (proxied) return proxied;
+  }
 
-  if (row.telnyxRecordingId) {
+  if (row.signalwireRecordingSid) {
     try {
-      const res = (await telnyx().callRecordings.retrieve(
-        row.telnyxRecordingId,
-      )) as unknown as RecordingRetrieveData;
-      const data = res?.data;
-      const fresh =
-        data?.download_urls?.mp3 ??
-        data?.download_urls?.wav ??
-        null;
-      if (fresh) {
-        return NextResponse.redirect(fresh, { status: 302 });
-      }
+      const rec = await signalwire().recordings(row.signalwireRecordingSid).fetch();
+      const path = rec.uri.replace(/\.json$/, "");
+      const mediaUrl = `https://${spaceHost()}${path}.mp3`;
+      const proxied = await proxyAudio(mediaUrl);
+      if (proxied) return proxied;
     } catch (err) {
-      console.error("recordings retrieve failed", id, err);
+      console.error("recordings fetch failed", id, err);
     }
   }
 
-  if (cachedUrl) {
-    return NextResponse.redirect(cachedUrl, { status: 302 });
-  }
   return NextResponse.json({ error: "no_url" }, { status: 404 });
 }

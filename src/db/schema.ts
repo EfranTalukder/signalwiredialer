@@ -46,8 +46,8 @@ export const customColumns = pgTable("custom_columns", {
 
 export const calls = pgTable("calls", {
   id: uuid("id").primaryKey().defaultRandom(),
-  telnyxCallControlId: text("telnyx_call_control_id").unique(),
-  telnyxLegId: text("telnyx_leg_id"),
+  signalwireCallSid: text("signalwire_call_sid").unique(),
+  signalwireLegSid: text("signalwire_leg_sid"),
   direction: text("direction").notNull(),
   fromNumber: text("from_number").notNull(),
   toNumber: text("to_number").notNull(),
@@ -64,7 +64,7 @@ export const calls = pgTable("calls", {
 export const recordings = pgTable("recordings", {
   id: uuid("id").primaryKey().defaultRandom(),
   callId: uuid("call_id").references(() => calls.id, { onDelete: "cascade" }),
-  telnyxRecordingId: text("telnyx_recording_id").unique(),
+  signalwireRecordingSid: text("signalwire_recording_sid").unique(),
   url: text("url"),
   durationSec: integer("duration_sec"),
   format: text("format").default("mp3"),

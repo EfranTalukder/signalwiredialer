@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Check, Clock, Phone, CalendarClock } from "lucide-react";
-import { useTelnyx } from "@/components/TelnyxProvider";
-import { useTelnyxStore } from "@/lib/telnyx-store";
+import { useSignalWire } from "@/components/SignalWireProvider";
+import { useSignalWireStore } from "@/lib/signalwire-store";
 import { cn, fmtPhone } from "@/lib/utils";
 
 type Lead = {
@@ -32,9 +32,9 @@ function relTime(iso: string) {
 export default function CallbacksPage() {
   const [rows, setRows] = useState<Lead[]>([]);
   const [loading, setLoading] = useState(true);
-  const ready = useTelnyxStore((s) => s.ready);
-  const activeCall = useTelnyxStore((s) => s.activeCall);
-  const { startCall } = useTelnyx();
+  const ready = useSignalWireStore((s) => s.ready);
+  const activeCall = useSignalWireStore((s) => s.activeCall);
+  const { startCall } = useSignalWire();
 
   const load = useCallback(async () => {
     setLoading(true);
