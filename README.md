@@ -206,6 +206,23 @@ Then, if a call still fails:
    used to mean "hang up" with no trace of why).
 3. **SignalWire → Logs → Voice** — open the failed call and expand **Details** on
    the "Processed LāML Webhook" event to see the exact XML the app returned.
+4. **The browser's SIP traffic.** Run `localStorage.debug = 'JsSIP:*'` in the
+   console and reload — every SIP message is then logged verbatim.
+
+### `cause=88 INCOMPATIBLE_DESTINATION`
+
+If the agent's leg rings, answers, and is then killed within ~100 ms by a
+`BYE ... Reason: Q.850;cause=88;text="INCOMPATIBLE_DESTINATION"`, the browser's
+SDP answer contained no routable ICE candidate — only private `typ host`
+addresses like `192.168.x.x`. SignalWire is on a public IP and has nowhere to
+send media.
+
+STUN is served to the client by `/api/signalwire/credentials` and applied as
+`pcConfig` on every answer, so this should not recur. If it does on a
+particular network, that NAT is symmetric and needs TURN — set
+`SIGNALWIRE_TURN_URL`, `SIGNALWIRE_TURN_USERNAME` and
+`SIGNALWIRE_TURN_PASSWORD`, and `/api/signalwire/health` will confirm it's
+picked up.
 
 ### Known limitations
 

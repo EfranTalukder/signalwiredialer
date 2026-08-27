@@ -60,6 +60,10 @@ export function SignalWireProvider({ children }: { children: React.ReactNode }) 
   // arrived". Only a leg whose From matches the caller ID we asked for is
   // treated as ours — otherwise a real inbound call landing in this window
   // would get auto-answered and mislabelled as the outbound call.
+  // ICE servers for the WebRTC leg. Without STUN the peer connection only
+  // gathers private host candidates and SignalWire drops the call at answer
+  // time with Q.850 cause=88 INCOMPATIBLE_DESTINATION.
+  const iceServers = useRef<RTCIceServer[]>([]);
   const pendingOutbound = useRef<PendingOutbound | null>(null);
   const pendingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const attemptSeq = useRef(0);
@@ -120,6 +124,13 @@ export function SignalWireProvider({ children }: { children: React.ReactNode }) 
         console.error("power dialer call failed", e),
       );
     }, 800);
+  }
+
+  function answerOptions() {
+    return {
+      mediaConstraints: { audio: true, video: false },
+      pcConfig: { iceServers: iceServers.current },
+    };
   }
 
   function attachRemoteAudio(session: RTCSession) {
@@ -203,6 +214,12 @@ export function SignalWireProvider({ children }: { children: React.ReactNode }) 
         if (canceled) return;
         setNumbers(nums.map((n: { id: number; e164: string; label: string | null }) => n));
 
+        if (Array.isArray(creds.iceServers) && creds.iceServers.length > 0) {
+          iceServers.current = creds.iceServers;
+        } else {
+          console.warn("no ICE servers returned; calls will likely fail to connect");
+        }
+
         const socket = new WebSocketInterface(creds.wsServer);
         ua = new UA({
           sockets: [socket],
@@ -273,7 +290,7 @@ export function SignalWireProvider({ children }: { children: React.ReactNode }) 
             // Our own leg — pick it up so SignalWire can fetch the bridge LaML
             // and dial the destination.
             try {
-              session.answer({ mediaConstraints: { audio: true, video: false } });
+              session.answer(answerOptions());
             } catch (e) {
               console.error("failed to auto-answer outbound leg", e);
               try {
@@ -430,7 +447,7 @@ export function SignalWireProvider({ children }: { children: React.ReactNode }) 
       }
       currentSession.current?.terminate();
     },
-    answer: () => currentSession.current?.answer({ mediaConstraints: { audio: true } }),
+    answer: () => currentSession.current?.answer(answerOptions()),
     toggleMute: () => {
       const s = currentSession.current;
       if (!s) return;

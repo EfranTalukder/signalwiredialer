@@ -84,6 +84,19 @@ export async function GET() {
     });
   }
 
+  // Without STUN the browser only offers private host candidates and
+  // SignalWire drops the call at answer time (Q.850 cause=88).
+  const turnConfigured = Boolean(
+    process.env.SIGNALWIRE_TURN_URL &&
+      process.env.SIGNALWIRE_TURN_USERNAME &&
+      process.env.SIGNALWIRE_TURN_PASSWORD,
+  );
+  checks.push({
+    name: "ice",
+    ok: true,
+    detail: `STUN always on; TURN ${turnConfigured ? "configured" : "not configured (only needed behind symmetric NAT)"}`,
+  });
+
   try {
     const rows = await db.select().from(numbers);
     checks.push({
