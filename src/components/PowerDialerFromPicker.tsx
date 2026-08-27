@@ -42,7 +42,8 @@ export default function PowerDialerFromPicker() {
     try {
       await startCall(target.phone, { leadId: target.id, fromNumber: choice });
     } catch (e) {
-      alert((e as Error).message);
+      // startCall publishes the reason to the global call-error toast.
+      console.error("call failed", e);
     } finally {
       setCalling(false);
     }

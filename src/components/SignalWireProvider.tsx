@@ -29,18 +29,41 @@ export function useSignalWire() {
   return ctx;
 }
 
-// The desired caller ID can't be set on a plain SIP INVITE, so we tunnel it
-// through the dialed SIP user-part as "{destination}~{callerId}" — the LaML
-// webhook splits on "~" and puts callerId on <Dial callerId=...>.
-const DIAL_DELIM = "~";
+// How long to wait for SignalWire to ring us back after we ask the server to
+// start a call. Without this the UI sits on "connecting" forever whenever the
+// call dies server-side — which is exactly what used to happen.
+const OUTBOUND_INVITE_TIMEOUT_MS = 25_000;
+// A cancelled call can still ring us a moment later; silently drop it rather
+// than presenting the agent's own outbound leg as an incoming call.
+const ABANDONED_LEG_GRACE_MS = 60_000;
+
+type PendingOutbound = {
+  token: number;
+  to: string;
+  from: string;
+  fromDigits: string;
+  rowId: string | null;
+  callSid: string | null;
+  leadId: string | null;
+};
+
+const digitsOf = (s: string | null | undefined) => (s ?? "").replace(/\D/g, "");
 
 export function SignalWireProvider({ children }: { children: React.ReactNode }) {
   const [client, setClient] = useState<UA | null>(null);
   const currentSession = useRef<RTCSession | null>(null);
   const currentLeadId = useRef<string | null>(null);
   const localCallRowId = useRef<string | null>(null);
-  const domainRef = useRef<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  // Set between "we asked the server to originate" and "SignalWire's INVITE
+  // arrived". Only a leg whose From matches the caller ID we asked for is
+  // treated as ours — otherwise a real inbound call landing in this window
+  // would get auto-answered and mislabelled as the outbound call.
+  const pendingOutbound = useRef<PendingOutbound | null>(null);
+  const pendingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const attemptSeq = useRef(0);
+  const abandonedLegs = useRef<{ digits: string; until: number }[]>([]);
 
   const {
     setReady,
@@ -49,8 +72,55 @@ export function SignalWireProvider({ children }: { children: React.ReactNode }) 
     setNumbers,
     setActiveCall,
     updateActiveCall,
-    selectedFromNumber,
   } = useSignalWireStore();
+
+  function clearPendingOutbound() {
+    if (pendingTimer.current) {
+      clearTimeout(pendingTimer.current);
+      pendingTimer.current = null;
+    }
+    pendingOutbound.current = null;
+  }
+
+  /** Give up on a call we asked for but no longer want (agent hung up during
+   *  "connecting", or an inbound call took the line first). */
+  function abandonPending(reason: string) {
+    const pending = pendingOutbound.current;
+    if (!pending) return;
+    clearPendingOutbound();
+    abandonedLegs.current.push({
+      digits: pending.fromDigits,
+      until: Date.now() + ABANDONED_LEG_GRACE_MS,
+    });
+    if (pending.callSid || pending.rowId) {
+      // Best effort — if this fails the call just rings out on its own.
+      fetch("/api/calls/cancel", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ callSid: pending.callSid, rowId: pending.rowId, reason }),
+      }).catch((e) => console.warn("could not cancel pending call", e));
+    }
+  }
+
+  /** A power-dialer queue normally advances when the disposition modal is
+   *  dismissed. If a call never got far enough to produce a disposition (the
+   *  origination was refused, the agent cancelled, the watchdog fired), nothing
+   *  else would move the queue on — it would just stall. */
+  function advanceQueueAfterFailure() {
+    const st = useSignalWireStore.getState();
+    if (!st.powerDialer) return;
+    const next = st.advancePowerDialer();
+    if (!next) return;
+    if (st.pickFromPerCall) {
+      st.setPendingNextCall(next);
+      return;
+    }
+    setTimeout(() => {
+      startCall(next.phone, { leadId: next.id }).catch((e: Error) =>
+        console.error("power dialer call failed", e),
+      );
+    }, 800);
+  }
 
   function attachRemoteAudio(session: RTCSession) {
     session.on("peerconnection", ({ peerconnection }) => {
@@ -63,43 +133,19 @@ export function SignalWireProvider({ children }: { children: React.ReactNode }) 
     });
   }
 
-  function findLocalCallRow(fromNumber: string, toNumber: string) {
-    let attempts = 0;
-    const interval = setInterval(async () => {
-      attempts++;
-      try {
-        const r = await fetch(
-          `/api/calls?fromNumber=${encodeURIComponent(fromNumber)}&toNumber=${encodeURIComponent(toNumber)}&recent=1`,
-        );
-        if (r.ok) {
-          const row = await r.json();
-          if (row?.id) {
-            localCallRowId.current = row.id;
-            clearInterval(interval);
-          }
-        }
-      } catch {}
-      if (attempts >= 10) clearInterval(interval);
-    }, 500);
-  }
-
-  function wireSessionEvents(session: RTCSession, direction: "outbound" | "inbound", remote: string, local: string | null) {
+  function wireSessionEvents(
+    session: RTCSession,
+    direction: "outbound" | "inbound",
+    remote: string,
+    local: string | null,
+  ) {
     currentSession.current = session;
 
     attachRemoteAudio(session);
 
-    session.on("progress", () => {
-      updateActiveCall({ state: "ringing" });
-    });
-
-    session.on("accepted", () => {
-      updateActiveCall({ state: "active" });
-    });
-
-    session.on("confirmed", () => {
-      updateActiveCall({ state: "active" });
-    });
-
+    session.on("progress", () => updateActiveCall({ state: "ringing" }));
+    session.on("accepted", () => updateActiveCall({ state: "active" }));
+    session.on("confirmed", () => updateActiveCall({ state: "active" }));
     session.on("hold", () => updateActiveCall({ state: "held" }));
     session.on("unhold", () => updateActiveCall({ state: "active" }));
 
@@ -116,6 +162,9 @@ export function SignalWireProvider({ children }: { children: React.ReactNode }) 
           leadId: leadForDisp,
           endedAt: Date.now(),
         });
+      } else {
+        // No row to dispose of, but a power-dialer queue still needs to move on.
+        advanceQueueAfterFailure();
       }
       useSignalWireStore.getState().setSpeakerOn(false);
       currentSession.current = null;
@@ -154,7 +203,6 @@ export function SignalWireProvider({ children }: { children: React.ReactNode }) 
         if (canceled) return;
         setNumbers(nums.map((n: { id: number; e164: string; label: string | null }) => n));
 
-        domainRef.current = creds.domain;
         const socket = new WebSocketInterface(creds.wsServer);
         ua = new UA({
           sockets: [socket],
@@ -185,16 +233,69 @@ export function SignalWireProvider({ children }: { children: React.ReactNode }) 
 
         ua.on("newRTCSession", (event: RTCSessionEvent) => {
           const { session, originator } = event;
+          // Every leg arrives as a remote INVITE now: inbound PSTN calls ring
+          // the endpoint, and so does the outbound call the server placed for
+          // us. They're told apart by the From on the INVITE.
           if (originator !== "remote") return;
-          if (currentSession.current) {
-            // Already on a call — reject the new one.
-            session.terminate();
+
+          const remoteUser = session.remote_identity?.uri?.user ?? "";
+          const remoteDigits = digitsOf(remoteUser);
+
+          const now = Date.now();
+          abandonedLegs.current = abandonedLegs.current.filter((a) => a.until > now);
+          if (
+            remoteDigits !== "" &&
+            abandonedLegs.current.some((a) => a.digits === remoteDigits)
+          ) {
+            // A call the agent cancelled while it was still connecting.
+            try {
+              session.terminate();
+            } catch {}
             return;
           }
+
+          const pending = pendingOutbound.current;
+          const isOurLeg =
+            !!pending && remoteDigits !== "" && remoteDigits === pending.fromDigits;
+
+          if (currentSession.current) {
+            try {
+              session.terminate();
+            } catch {}
+            return;
+          }
+
+          if (isOurLeg && pending) {
+            clearPendingOutbound();
+            currentLeadId.current = pending.leadId;
+            localCallRowId.current = pending.rowId;
+            wireSessionEvents(session, "outbound", pending.to, pending.from);
+            // Our own leg — pick it up so SignalWire can fetch the bridge LaML
+            // and dial the destination.
+            try {
+              session.answer({ mediaConstraints: { audio: true, video: false } });
+            } catch (e) {
+              console.error("failed to auto-answer outbound leg", e);
+              try {
+                session.terminate();
+              } catch {}
+            }
+            return;
+          }
+
+          // A genuine inbound call. If an outbound call was still connecting,
+          // it can't have the line — let it go rather than leaving it ringing
+          // into a browser that's now busy.
+          if (pending) abandonPending("inbound_call_took_the_line");
+
           currentLeadId.current = null;
           localCallRowId.current = null;
-          const remote = session.remote_identity?.uri?.user ?? "unknown";
-          wireSessionEvents(session, "inbound", remote, selectedFromNumber);
+          wireSessionEvents(
+            session,
+            "inbound",
+            remoteUser || "unknown",
+            useSignalWireStore.getState().selectedFromNumber,
+          );
         });
 
         ua.start();
@@ -209,6 +310,7 @@ export function SignalWireProvider({ children }: { children: React.ReactNode }) 
     bootstrap();
     return () => {
       canceled = true;
+      clearPendingOutbound();
       try {
         ua?.stop();
       } catch {}
@@ -217,7 +319,11 @@ export function SignalWireProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   const startCall: Ctx["startCall"] = async (destination, opts) => {
-    if (!client) throw new Error("client_not_ready");
+    if (!client) throw new Error("Phone is not connected yet — wait for the green dot.");
+    if (currentSession.current || pendingOutbound.current) {
+      throw new Error("Already on a call.");
+    }
+
     const to = toE164(destination);
     const state = useSignalWireStore.getState();
     let from = opts?.fromNumber ?? state.selectedFromNumber ?? undefined;
@@ -228,24 +334,102 @@ export function SignalWireProvider({ children }: { children: React.ReactNode }) 
         state.setSelectedFromNumber(rotated);
       }
     }
-    if (!from) throw new Error("no_from_number_selected");
+    if (!from) throw new Error("Pick a number to call from first.");
+
+    // Claim the slot and arm the watchdog BEFORE the round-trip: SignalWire can
+    // ring back before our own fetch() resolves, and a stalled fetch must not
+    // leave the dialer wedged with no timer to recover it.
+    const token = ++attemptSeq.current;
+    pendingOutbound.current = {
+      token,
+      to,
+      from,
+      fromDigits: digitsOf(from),
+      rowId: null,
+      callSid: null,
+      leadId: opts?.leadId ?? null,
+    };
     currentLeadId.current = opts?.leadId ?? null;
     localCallRowId.current = null;
 
-    // The SignalWire webhook (LaML) is the source of truth for the call row —
-    // it inserts one as soon as the dial reaches it. We poll for that row below.
-    const target = `sip:${to}${DIAL_DELIM}${from}@${domainRef.current}`;
-    const session = client.call(target, {
-      mediaConstraints: { audio: true, video: false },
+    if (pendingTimer.current) clearTimeout(pendingTimer.current);
+    pendingTimer.current = setTimeout(() => {
+      const p = pendingOutbound.current;
+      if (!p || p.token !== token) return; // a later attempt owns the slot now
+      abandonPending("no_invite_from_signalwire");
+      console.error("outbound call: SignalWire never rang this browser back");
+      updateActiveCall({ state: "error" });
+      setTimeout(() => setActiveCall(null), 1500);
+      useSignalWireStore
+        .getState()
+        .setCallError(
+          "SignalWire accepted the call but never rang this browser back. " +
+            "Check the Vercel logs for /api/signalwire/webhook.",
+        );
+      advanceQueueAfterFailure();
+    }, OUTBOUND_INVITE_TIMEOUT_MS);
+
+    setActiveCall({
+      id: `pending-${token}`,
+      direction: "outbound",
+      remote: to,
+      localNumber: from,
+      startedAt: Date.now(),
+      state: "connecting",
+      muted: false,
     });
-    wireSessionEvents(session, "outbound", to, from);
-    findLocalCallRow(from, to);
+
+    let data: { rowId?: string; callSid?: string; error?: string } = {};
+    try {
+      const res = await fetch("/api/calls/start", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ to, from, leadId: opts?.leadId ?? null }),
+      });
+      data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.error ?? `Could not start the call (HTTP ${res.status})`);
+      }
+    } catch (err) {
+      // Only tear down if this attempt still owns the slot.
+      if (pendingOutbound.current?.token === token) {
+        clearPendingOutbound();
+        currentLeadId.current = null;
+        setActiveCall(null);
+      }
+      // Publish centrally: calls start from six different places and they
+      // shouldn't each have to remember to render the reason.
+      useSignalWireStore
+        .getState()
+        .setCallError((err as Error)?.message ?? "Could not start the call");
+      advanceQueueAfterFailure();
+      throw err;
+    }
+
+    // The INVITE may already have arrived and consumed the slot; in that case
+    // the live call is wired up and must not be clobbered.
+    const p = pendingOutbound.current;
+    if (p && p.token === token) {
+      p.rowId = data?.rowId ?? null;
+      p.callSid = data?.callSid ?? null;
+    }
+    if (data?.rowId && !localCallRowId.current) localCallRowId.current = data.rowId;
   };
 
   const ctx: Ctx = {
     client,
     startCall,
-    hangup: () => currentSession.current?.terminate(),
+    hangup: () => {
+      if (pendingOutbound.current && !currentSession.current) {
+        // Cancelling while it's still connecting: there's no SIP session to
+        // terminate, so tell the server to kill the call it created.
+        abandonPending("agent_cancelled");
+        setActiveCall(null);
+        advanceQueueAfterFailure();
+        return;
+      }
+      currentSession.current?.terminate();
+    },
     answer: () => currentSession.current?.answer({ mediaConstraints: { audio: true } }),
     toggleMute: () => {
       const s = currentSession.current;

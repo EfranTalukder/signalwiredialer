@@ -50,6 +50,9 @@ type Store = {
   ready: boolean;
   registering: boolean;
   registrationError: string | null;
+  /** Last outbound-call failure, shown on the dialer. Separate from
+      registrationError so a dead call isn't reported as a dead registration. */
+  callError: string | null;
   selectedFromNumber: string | null;
   numbers: { id: number; e164: string; label: string | null }[];
   activeCall: ActiveCall | null;
@@ -63,6 +66,7 @@ type Store = {
   setReady: (b: boolean) => void;
   setRegistering: (b: boolean) => void;
   setRegistrationError: (e: string | null) => void;
+  setCallError: (e: string | null) => void;
   setNumbers: (n: { id: number; e164: string; label: string | null }[]) => void;
   setSelectedFromNumber: (n: string | null) => void;
   setActiveCall: (c: ActiveCall | null) => void;
@@ -137,6 +141,7 @@ export const useSignalWireStore = create<Store>((set, get) => ({
   ready: false,
   registering: false,
   registrationError: null,
+  callError: null,
   selectedFromNumber: null,
   numbers: [],
   activeCall: null,
@@ -150,6 +155,7 @@ export const useSignalWireStore = create<Store>((set, get) => ({
   setReady: (b) => set({ ready: b }),
   setRegistering: (b) => set({ registering: b }),
   setRegistrationError: (e) => set({ registrationError: e }),
+  setCallError: (e) => set({ callError: e }),
   setNumbers: (n) => {
     const cur = get().selectedFromNumber;
     set({

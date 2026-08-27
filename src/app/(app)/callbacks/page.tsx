@@ -91,14 +91,14 @@ export default function CallbacksPage() {
         <div className="mt-8 space-y-8">
           {overdue.length > 0 && (
             <Section title="Overdue" tone="danger" rows={overdue} now={now}
-              onCall={(l) => startCall(l.phone, { leadId: l.id }).catch((e: Error) => alert(e.message))}
+              onCall={(l) => startCall(l.phone, { leadId: l.id }).catch((e: Error) => console.error("call failed", e))}
               onDone={markDone}
               canCall={ready && !activeCall}
             />
           )}
           {upcoming.length > 0 && (
             <Section title="Upcoming" tone="default" rows={upcoming} now={now}
-              onCall={(l) => startCall(l.phone, { leadId: l.id }).catch((e: Error) => alert(e.message))}
+              onCall={(l) => startCall(l.phone, { leadId: l.id }).catch((e: Error) => console.error("call failed", e))}
               onDone={markDone}
               canCall={ready && !activeCall}
             />

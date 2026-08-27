@@ -137,6 +137,9 @@ export default function CallOverlay() {
               {call.state === "active" && fmtDuration(elapsed)}
               {call.state === "held" && "On hold"}
               {call.state === "ended" && "Ended"}
+              {call.state === "error" && (
+                <span className="text-danger">Call failed</span>
+              )}
             </div>
           </div>
           {/* DTMF digits display */}

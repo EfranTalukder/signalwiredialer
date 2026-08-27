@@ -10,17 +10,48 @@ A cold-calling softphone that fixes Zoiper Free's biggest limitation: **multiple
 
 ---
 
-## How the multi-number trick works
+## How outbound calling works
 
-You register **one** SIP Endpoint (the credential you already have: `cold-caller`). For each outbound call, the browser tunnels the desired caller ID through the dialed SIP address as `sip:{destination}~{callerId}@{domain}` (SIP has no other place to carry it on a raw INVITE). The webhook splits that apart and responds with LaML:
+The browser **never dials the PSTN over SIP**. A raw SIP INVITE has nowhere to
+carry "use this caller ID", so instead:
 
-```xml
-<Dial callerId="+1..." record="record-from-answer-dual">
-  <Number>+1...</Number>
-</Dial>
-```
+1. The agent hits **Call**. The browser POSTs `/api/calls/start` with the
+   destination, the chosen caller ID, and the lead id.
+2. The server validates the caller ID against your `numbers` table (so the
+   endpoint can't be used to spoof arbitrary caller IDs), writes a `calls` row,
+   and asks SignalWire's Compatibility REST API to place a call **to the agent's
+   own SIP endpoint**, handing it a LaML URL that carries the destination and
+   caller ID as query parameters.
+3. SignalWire rings the browser. `SignalWireProvider` recognises the leg as its
+   own pending outbound call and auto-answers it.
+4. SignalWire fetches the LaML URL and gets back:
 
-so the callee sees whichever of your DIDs you picked, no matter which one you're registered as. For inbound, every DID you point at the webhook rings the same SIP Endpoint (the browser). This is exactly what Zoiper Free blocks (its free tier locks you to one registration per number) — we bypass it the same way the old Telnyx version did, just using SignalWire's LaML `<Dial>` verb instead of a manual Call Control bridge.
+   ```xml
+   <Dial callerId="+1..." answerOnBridge="true" action="..." record="record-from-answer-dual">
+     <Number>+1...</Number>
+   </Dial>
+   ```
+
+   so the callee sees whichever of your DIDs the agent picked, and the agent
+   hears real ringback (`answerOnBridge`) instead of dead air.
+
+Inbound is unchanged: every DID pointed at the webhook responds with
+`<Dial><Sip>sip:cold-caller@…</Sip></Dial>`, which rings the browser.
+
+### Why not dial straight from the browser?
+
+The first version of this port smuggled the caller ID through the dialled SIP
+user-part — `sip:{destination}~{callerId}@{domain}` — and let the SIP endpoint's
+call handler hit the webhook. SignalWire accepted the INVITE and the webhook
+returned correct LaML, but the resulting cXML call **failed 3 ms after answering**,
+before any PSTN leg was created, and the browser sat on "connecting" forever
+because nothing ever came back to it.
+
+Originating from the server removes the guesswork: the caller ID and destination
+are ordinary parameters we control end to end, SignalWire's REST API returns a
+real error message when it refuses a call (surfaced straight to the UI), and the
+call path no longer depends on how the SIP credential's **Call Handler** dropdown
+happens to be configured.
 
 ---
 
@@ -34,7 +65,9 @@ You already have a SIP Endpoint (`cold-caller@efran-05abfe3ed352.sip.signalwire.
    - **Project ID** → `SIGNALWIRE_PROJECT_ID`
    - **API Token** (create one if you don't have it, `PT...`) → `SIGNALWIRE_API_TOKEN`
    - **Space URL** (shown at the top, e.g. `efran-05abfe3ed352.signalwire.com`) → `SIGNALWIRE_SPACE_URL`
-2. **Point the SIP Endpoint at the webhook** — Dashboard → **Voice** → **SIP Endpoints** → `cold-caller` → **Calling** tab → set **Handle Calls Using** to **LaML Webhooks**, and paste the webhook URL (you'll get this from the app's Settings page after deploying, or it's `https://your-app.vercel.app/api/signalwire/webhook`). Method: `POST`.
+2. **SIP Endpoint call handler** — Dashboard → **My Resources** → **SIP** → `cold-caller` → **Call Handler**. Outbound calling no longer depends on this (the server originates calls via REST), so either setting works:
+   - **Passthrough (Allow dialing to PSTN)** — recommended. Lets a plain softphone (Zoiper etc.) registered to the same credential still dial out directly.
+   - **a Resource** → the webhook URL — also fine; the webhook has a branch that handles a softphone dialling out and applies your default caller ID.
 3. **Add your numbers** — Dashboard → **Phone Numbers**. Each DID you want to use as a "From" number needs to either be purchased through SignalWire or added under **Verified Caller IDs**, otherwise `<Dial callerId="...">` will reject it. For each number you own, also set **Handle Calls Using** → **LaML Webhooks** → same webhook URL, so inbound calls ring the browser.
 4. **Caller ID / password rotation** — the SIP password and API token were shared in this chat session. Treat them as exposed: rotate the SIP Endpoint password and regenerate the API token from the dashboard once everything else works, then update the env vars below with the new values.
 
@@ -154,11 +187,31 @@ src/
 
 ---
 
-## Known limitations of the SignalWire port
+## Troubleshooting
 
-- **Call-answered tracking is coarser** than the old Telnyx version. Telnyx's Call Control API fired a distinct `call.answered` webhook event; SignalWire's LaML `<Dial>` only gives us a start (webhook hit) and an end (`action` callback with `DialCallStatus`/`DialCallDuration`). The app infers "answered" from whether the dial completed successfully rather than getting a live mid-call event.
-- **Caller ID tunneling via the dialed address** (`destination~callerId`) is a workaround for SIP having no standard place to carry a "pick this caller ID" instruction on a raw INVITE from a browser softphone. It's fully under this app's control end-to-end (both sides of the "~" are written and parsed by this codebase), but hasn't been battle-tested against SignalWire's SIP routing for edge cases like numbers containing unusual characters.
-- **Outbound-from-SIP-Endpoint webhook routing** (i.e., whether SignalWire hits your LaML webhook for calls the *browser* places, not just calls arriving *at* the endpoint) should be verified with one real test call after deployment — check Vercel's function logs for `/api/signalwire/webhook` to confirm the payload looks like what this route expects.
+**Start here: `GET /api/signalwire/health`** (while logged in). It's a read-only
+preflight that checks every dependency an outbound call needs *without placing
+one*: required env vars, that `NEXT_PUBLIC_APP_URL` is publicly reachable, that
+the REST credentials actually authenticate against SignalWire, that your caller-ID
+numbers are saved, and that the `settings` table exists. Anything red there will
+also kill a real call.
+
+Then, if a call still fails:
+
+1. **The app now shows the real reason.** If SignalWire refuses the call, its
+   error message is returned by `/api/calls/start` and surfaced in the UI rather
+   than being swallowed.
+2. **Vercel function logs** for `/api/signalwire/webhook` — every branch logs
+   what it saw, and the `catch` no longer returns a bare `<Response/>` (which
+   used to mean "hang up" with no trace of why).
+3. **SignalWire → Logs → Voice** — open the failed call and expand **Details** on
+   the "Processed LāML Webhook" event to see the exact XML the app returned.
+
+### Known limitations
+
+- **Call-answered tracking is coarser** than the old Telnyx version. Telnyx's Call Control API fired a distinct `call.answered` webhook event; SignalWire's LaML `<Dial>` gives us the `StatusCallback` on the agent leg plus the `action` callback when the bridge ends. `answerOnBridge="true"` makes "answered" mean the *callee* picked up, which is what the stats care about.
+- **The caller ID must be purchased or verified in SignalWire.** `/api/calls/start` checks it against your `numbers` table first, but SignalWire has the final say — an unverified number is rejected at the REST call with a readable error.
+- **`package-lock.json` has drifted** from `package.json` (a transitive `picomatch` bump), so `npm ci` fails. Vercel uses `npm install` so deploys are unaffected; run `npm install` locally to resync it if you want `npm ci` back.
 
 ---
 

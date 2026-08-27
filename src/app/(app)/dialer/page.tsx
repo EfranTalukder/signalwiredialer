@@ -16,13 +16,15 @@ export default function DialerPage() {
   const ready = useSignalWireStore((s) => s.ready);
   const active = useSignalWireStore((s) => s.activeCall);
   const err = useSignalWireStore((s) => s.registrationError);
+  const setCallError = useSignalWireStore((s) => s.setCallError);
 
   async function call() {
     if (!dest) return;
+    setCallError(null);
     try {
       await startCall(dest);
-    } catch (e) {
-      alert((e as Error).message);
+    } catch {
+      // startCall already published the reason to the global toast.
     }
   }
 

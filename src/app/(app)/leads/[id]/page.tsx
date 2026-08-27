@@ -122,7 +122,7 @@ export default function LeadDetailPage() {
           <button
             disabled={!ready || !!activeCall}
             onClick={() =>
-              startCall(lead.phone, { leadId: lead.id }).catch((e: Error) => alert(e.message))
+              startCall(lead.phone, { leadId: lead.id }).catch((e: Error) => console.error("call failed", e))
             }
             className="btn btn-primary disabled:opacity-40 animate-fade-in"
           >

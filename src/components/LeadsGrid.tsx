@@ -77,7 +77,7 @@ export default function LeadsGrid() {
       setPendingNextCall(first);
       return;
     }
-    startCall(first.phone, { leadId: first.id }).catch((e: Error) => alert(e.message));
+    startCall(first.phone, { leadId: first.id }).catch((e: Error) => console.error("call failed", e));
   }
 
   const load = useCallback(async () => {
@@ -210,7 +210,7 @@ export default function LeadsGrid() {
                   onClick={(e) => {
                     e.stopPropagation();
                     startCall(l.phone, { leadId: l.id }).catch((err: Error) =>
-                      alert(err.message),
+                      console.error("call failed", err),
                     );
                   }}
                   className="w-10 h-10 grid place-items-center rounded-xl bg-accent/10 active:bg-accent/20 text-accent transition-colors disabled:opacity-40 shrink-0"
@@ -261,7 +261,7 @@ export default function LeadsGrid() {
                   <button
                     disabled={!ready || !!activeCall}
                     onClick={() =>
-                      startCall(l.phone, { leadId: l.id }).catch((e: Error) => alert(e.message))
+                      startCall(l.phone, { leadId: l.id }).catch((e: Error) => console.error("call failed", e))
                     }
                     className="w-8 h-8 grid place-items-center rounded-lg bg-accent/10 hover:bg-accent/20 active:scale-95 text-accent transition-all duration-200 disabled:opacity-40"
                     title="Call"

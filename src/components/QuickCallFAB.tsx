@@ -41,7 +41,8 @@ export default function QuickCallFAB() {
       setOpen(false);
       setDest("");
     } catch (e) {
-      alert((e as Error).message);
+      // startCall publishes the reason to the global call-error toast.
+      console.error("call failed", e);
     }
   }
 
